@@ -11,17 +11,22 @@ export function PosterCard({
   movie,
   rank,
   headingLevel = 2,
+  prefetch,
 }: {
   movie: MovieSummary;
   /** Trending position; omitted in search results (no ranking). */
   rank?: number;
   /** h3 when the grid sits under its own h2 (trending and search grids). */
   headingLevel?: 2 | 3;
+  /** false for search results: prefetching each visible result would render
+   *  (and call TMDB for) detail pages nobody opened. */
+  prefetch?: boolean;
 }) {
   const Heading = headingLevel === 3 ? "h3" : "h2";
   return (
     <Link
       href={`/movie/${movie.id}`}
+      prefetch={prefetch === false ? false : undefined}
       className="group block rounded-md outline-hidden"
     >
       <div className="relative aspect-[2/3] overflow-hidden rounded-md bg-surface ring-white/40 transition duration-300 ease-out group-hover:scale-[1.03] group-hover:ring-1 group-focus-visible:scale-[1.03] group-focus-visible:ring-2 motion-reduce:transition-none motion-reduce:group-hover:scale-100">

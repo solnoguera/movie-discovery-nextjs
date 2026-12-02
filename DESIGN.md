@@ -1,8 +1,10 @@
 # DESIGN.md — TMDB Movie Discovery (Ordinal take-home)
 
-> **TL;DR.** Next.js Server Components call TMDB from a `server-only` module, with no API of our own. `/` and `/week` are static with ISR (1 h), movie pages are generated on first visit (ISR 6 h) and search is dynamic and uncached. TMDB responses are classified before caching (an upstream error is never cached) and validated with zod into domain types, so a broken sub-block degrades to empty instead of breaking the page. Shipped scope and later revisions are recorded in [DECISIONS.md](./DECISIONS.md).
+> **TL;DR.** Next.js Server Components call TMDB from a `server-only` module, with no API of our own. `/` and `/week` are static with ISR (1 h), movie pages are generated on first visit (ISR 6 h) and search is dynamic and uncached. TMDB responses are classified before caching (an upstream error is never cached) and validated with zod into domain types, so a broken sub-block degrades to empty instead of breaking the page. Shipped scope and later revisions are recorded in [DECISIONS.md](./DECISIONS.md). _[revised during build · AI-drafted, candidate-approved]_
 
 Design brief written before coding. Each decision opens with my rationale, then the choice, the main alternative I dropped and the known limitations. Anything marked **Next step** is designed here but not part of the shipped version.
+
+**How to read the labels.** Unlabeled text is my original brief. Text marked _[revised during build · AI-drafted, candidate-approved]_ was written during implementation by the AI and approved by me. Quotes marked _(translated)_ are my own words, translated from Spanish, including later decisions. Each decision's origin is also in [DECISIONS.md](./DECISIONS.md).
 
 **Stack:** Next.js (App Router), React, TypeScript, Tailwind, zod, Vercel.
 **Data:** TMDB API v4 read token, `en-US`, region `US`.
@@ -17,15 +19,15 @@ Design brief written before coding. Each decision opens with my rationale, then 
 
 _(Translated literally from my original Spanish. Search ships as block 6c, see §7.)_
 
-_Search, as built (block 6c, D16):_ results render directly in the `/search` Server Component (no Suspense), so they arrive visible in the HTML without JS; with JS, the form's `useTransition` keeps the previous results on screen, dimmed, with "Searching…" next to the input. TMDB failures are shown inline (see §4).
+_[revised during build · AI-drafted, candidate-approved]_ _Search, as built:_ results render directly in the `/search` Server Component (no Suspense), so they arrive visible in the HTML without JS; with JS, the form's `useTransition` keeps the previous results on screen, dimmed, with "Searching…" next to the input. TMDB failures are shown inline (see §4).
 
 **Choice**
 
-- Server Components call TMDB directly through `lib/tmdb/`. Its public entry (`index.ts`) and everything that touches the token (`client.ts`, `env.ts`) start with `import "server-only"`, so importing them from a client component breaks the build (§3).
+- Server Components call TMDB directly through `lib/tmdb/`. Its public entry (`index.ts`) and everything that touches the token (`client.ts`, `env.ts`) start with `import "server-only"`, so importing them from a client component breaks the build (§3). _[revised during build · AI-drafted, candidate-approved]_
 - The token lives in `TMDB_READ_TOKEN`. It has no `NEXT_PUBLIC_` prefix, so it never reaches the bundle.
 - Shareable state lives in the URL. The day/week toggle is a route (`/` and `/week`), not a query param.
 - Client components: only the trailer (thumbnail first, iframe on click) and `TmdbImage` (because of `onError`).
-  _As built:_ client components only where the browser is needed: interactivity (trailer, search form, pending state), function props (`TmdbImage` loader/`onError`, review avatars), `usePathname` (tabs, search link), module-state navigation (Back link, list recorder), the live-region writer and the `error.tsx` boundaries. Pages and data access stay Server Components.
+  _[revised during build · AI-drafted, candidate-approved]_ Client components only where the browser is needed: interactivity (trailer, search form, pending state), function props (`TmdbImage` loader/`onError`, review avatars), `usePathname` (tabs, search link), module-state navigation (Back link, list recorder), the live-region writer and the `error.tsx` boundaries. Pages and data access stay Server Components.
 
 **Alternatives dropped**
 
@@ -64,8 +66,9 @@ export function generateStaticParams() {
 }
 ```
 
-- Detail = one request, plus a second one for reviews only when there are more than 20 (TMDB returns them oldest-first). With ISR it runs at most once per regeneration (every 6 h while TMDB responds). _(Revised in block 6b; candidate decision, see D15.)_
-  Main: `GET /movie/{id}?append_to_response=videos,credits,watch/providers,reviews&language=en-US&include_video_language=en`
+- Detail = one request, plus a second one for reviews only when there are more than 20 (TMDB returns them oldest-first). With ISR it runs at most once per regeneration (every 6 h while TMDB responds). _(my decision, D15)_
+  _[revised during build · AI-drafted, candidate-approved]_
+  Main: `GET /movie/{id}?append_to_response=videos,credits,watch/providers,reviews,recommendations&language=en-US&include_video_language=en`
   Reviews, only if `total_pages > 1`: `GET /movie/{id}/reviews?page={total_pages}` (plus the previous page, in parallel, when the last one has fewer than 3). If it fails, page 1 is used and `reviews_latest_failed` is logged.
 - Static and ISR pages must not read `cookies()`, `headers()` or `searchParams`. Any of those makes the route dynamic.
 - Check in the `next build` output that `/` and `/week` show as static (○).
@@ -90,7 +93,7 @@ export function generateStaticParams() {
 
 > TMDB responses are validated with zod at the boundary and mapped to domain types (posterUrl, year, rating: null when there are no votes), so components never see raw TMDB shapes. Invalid list items are dropped and logged, and invalid detail sub-blocks become empty; only a detail without id/title throws. pickTrailer keeps YouTube Trailers/Teasers only (else null), ranked by official, then type, then closeness to release (pre-release first), then key. Accepted limit: no reliable way to tell an original trailer from a later official re-upload.
 
-**Choice:** `lib/tmdb/` split by what each module touches.
+**Choice:** `lib/tmdb/` split by what each module touches. The rule below is mine; the module table is _[revised during build · AI-drafted, candidate-approved]_.
 
 **Rule:** Only modules that touch the token or env are server-only (`client.ts`, `index.ts`, `env.ts`); parsing, classification, mappers and image URLs are pure modules, testable in isolation and safe to import from the client.
 
@@ -128,7 +131,7 @@ Input schemas (procedure-shaped):
 
 ```ts
 const TrendingWindow = z.enum(["day", "week"]);
-// Revised in block 6c (D16): 1–100 code points after trim; lowercased only for TMDB.
+// Revised during build (AI-drafted, candidate-approved): 1–100 code points after trim; lowercased only for TMDB.
 // No 2-char minimum: it didn't stop scripts and blocked real titles (乱, "Ran").
 // The real protection is rate limiting (Next steps).
 const SearchQuery = z
@@ -188,10 +191,12 @@ const MovieId = z.string().regex(MOVIE_ID_PATTERN).transform(Number);
 | Secondary reviews request: 5xx, 429, timeout | Degrades to page-1 reviews and logs `tmdb_subblock_dropped` | Normal page, older reviews shown as the latest                                                                | Yes (up to 6 h)              |
 | Search (`/search`): 5xx, 429, network        | Catches the classified error                                | Inline "Search is unavailable right now." + "Try again" link to the same URL; form and typed text intact      | No (`/search` is `no-store`) |
 
+The last two rows (secondary reviews request, search) are _[revised during build · AI-drafted, candidate-approved]_.
+
 - **A 5xx must never be returned as data,** or ISR would cache a broken page.
-- **Exception: `/search` doesn't throw on TMDB failures** _(block 6c)_. The throw rule exists so ISR never caches a failure; `/search` is dynamic and `no-store`, so there is nothing to cache, and showing the error inline keeps the form and what the user typed. `app/search/error.tsx` only handles unexpected errors.
+- **Exception: `/search` doesn't throw on TMDB failures** _[revised during build · AI-drafted, candidate-approved]_. The throw rule exists so ISR never caches a failure; `/search` is dynamic and `no-store`, so there is nothing to cache, and showing the error inline keeps the form and what the user typed. `app/search/error.tsx` only handles unexpected errors.
 - Invalid ids (not matching `/^[1-9]\d{0,7}$/`) return `notFound()` without calling TMDB. Each distinct path under `/movie/` still creates a small 404 entry in the ISR cache, the same as valid-format ids that don't exist. Accepted limitation; the fix for both is IP rate limiting in middleware (Next steps), which can also reject invalid formats there. (DECISIONS.md D7)
-- **No `loading.tsx` on `/movie/[id]`** _(revised in block 3)_. With ISR almost every visit is already-generated HTML, and `<Link>` prefetch covers navigation from the home. The skeleton only helped the first uncached render, and in exchange it made the content depend on JS: with a `loading.tsx` the page is wrapped in `<Suspense>`, the cached HTML ships the skeleton visible and the real content in a hidden block that an inline script swaps in. Trade-off accepted: the first visit to an uncached movie waits for TMDB with no skeleton.
+- **No `loading.tsx` on `/movie/[id]`** _[revised during build · AI-drafted, candidate-approved]_. With ISR almost every visit is already-generated HTML, and `<Link>` prefetch covers navigation from the home. The skeleton only helped the first uncached render, and in exchange it made the content depend on JS: with a `loading.tsx` the page is wrapped in `<Suspense>`, the cached HTML ships the skeleton visible and the real content in a hidden block that an inline script swaps in. Trade-off accepted: the first visit to an uncached movie waits for TMDB with no skeleton.
 - Broken image URLs → same placeholder as a `null` path (`onError` in `TmdbImage`).
 
 **Alternatives dropped**
@@ -250,7 +255,7 @@ _(This describes the full design. Only the US-only part is shipped; the rest is 
 
 - `TmdbImage` is `"use client"` and wraps `<Image loader={tmdbLoader}>` plus the `onError` placeholder. Use it for posters, backdrops and cast photos. A function `loader` can't be passed from a Server Component.
 - Don't use a global `images.loaderFile`: it would route the YouTube thumbnail through the TMDB loader.
-- **Rendition rule** _(revised in blocks 1, 6 and 6b)_: per image kind, the smallest documented TMDB rendition that is at least 90% of the requested width (posters `w92`–`w780`, backdrops `w300`–`w1280`, profiles `w45`/`w185`, provider logos `w92`). Above the largest: `original` for posters and profiles, the largest rendition for backdrops (the LCP image) and logos. Trade-off: slightly lighter images for at most ~11% upscaling (D15).
+- **Rendition rule** _[revised during build · AI-drafted, candidate-approved]_: per image kind, the smallest documented TMDB rendition that is at least 90% of the requested width (posters `w92`–`w780`, backdrops `w300`–`w1280`, profiles `w45`/`w185`, provider logos `w92`). Above the largest: `original` for posters and profiles, the largest rendition for backdrops (the LCP image) and logos. Trade-off: slightly lighter images for at most ~11% upscaling (D15).
 - Trailer: thumbnail `https://img.youtube.com/vi/{key}/hqdefault.jpg` with `<Image unoptimized>` and a play button. The iframe (`youtube-nocookie.com/embed/{key}`) loads only on click.
 
 **Alternatives dropped**
@@ -266,11 +271,13 @@ _(This describes the full design. Only the US-only part is shipped; the rest is 
 
 > Built in deployable vertical slices: trending home → detail with trailer → pickTrailer tests → US watch providers → /week → polish. Search, region selector and rate limiting are designed here but deferred to Next steps; search is cut on purpose because it carries the most UI states and isn't in the brief.
 
-**Revised after review** _(translated from my Spanish)_
+**Revised after review** _(my words, translated)_
 
 > With AI writing the code, generating it is fast. The time goes into reviewing it, iterating the design and verifying that what we designed works.
 
 > Polish doesn't stay at the end. It's the part where AI contributes least (it drifts toward the generic card grid) and the part Ordinal looks at first, so that's where I invest my time. The grid and the detail are generated with the design thought through from the start, and design iteration comes right after the detail (block 3), before any extra feature.
+
+_[revised during build · AI-drafted, candidate-approved]_ Block table built from my answers above.
 
 | #   | Block                                                                                                    | Checkpoint                                                                                                                  |
 | --- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -288,14 +295,15 @@ _(This describes the full design. Only the US-only part is shipped; the rest is 
 
 **6b Reviews:** add `reviews` to `append_to_response`; 2–3 truncated, "Read more" → review `url`, empty state, `author_details.rating` can be `null`.
 
-**6c Search** at `/search?q=`: dynamic route, URL state, debounced `router.replace` inside `useTransition`, `no-store`, validated `q`. _(Revised in block 6c: no `<Suspense key={q}>`, results render in the Server Component so they work without JS; pending state from the transition; TMDB errors inline. D16.)_
+**6c Search** at `/search?q=`: dynamic route, URL state, debounced `router.replace` inside `useTransition`, `no-store`, validated `q`. _[revised during build · AI-drafted, candidate-approved]_ _(no `<Suspense key={q}>`, results render in the Server Component so they work without JS; pending state from the transition; TMDB errors inline. D16.)_
 
-**Next steps (README)** — out of scope by design:
+**Next steps (README)** — out of scope by design _[revised during build · AI-drafted, candidate-approved]_:
 
 - Region selector and provider payload normalization (§5).
 - Per-IP rate limiting in middleware (§1); it can also reject invalid `/movie/` id formats before they reach ISR (D7).
 - Search "Load more" (pages after the first; D16).
 - Metrics (Vercel Analytics / Speed Insights).
+- Full Content-Security-Policy (nonces for Next's inline scripts; YouTube, TMDB and Gravatar sources). Basic security headers ship now (D18).
 - tRPC, once the client needs to read or mutate data (§1).
 - Postgres, with user data (e.g. a watchlist synced across devices).
 
@@ -305,9 +313,11 @@ _(This describes the full design. Only the US-only part is shipped; the rest is 
 
 **My rationale**
 
-> CI runs `tsc --noEmit`, lint and tests on every push. _(Revised, translated:)_ tsc and lint from the first commit, so every following commit is validated; tests are added in block 4. The TMDB v4 read token is sent as a Bearer header (never in URLs) from `TMDB_READ_TOKEN`; `.env.example` documents it. A zod check at module load fails `next build`/`next dev` with a clear message if the token is missing.
+> CI runs `tsc --noEmit`, lint and tests on every push. _(Revised later, my words, translated:)_ tsc and lint from the first commit, so every following commit is validated; tests are added in block 4. The TMDB v4 read token is sent as a Bearer header (never in URLs) from `TMDB_READ_TOKEN`; `.env.example` documents it. A zod check at module load fails `next build`/`next dev` with a clear message if the token is missing.
 
 **Checklist**
+
+_[revised during build · AI-drafted, candidate-approved]_ Checklist items after the first draft (classifyResponse tests, README rows) and the ticks.
 
 - [x] `lib/tmdb/env.ts`: zod check → `"Missing TMDB_READ_TOKEN — copy .env.example to .env.local"`
 - [x] `.env.example` with an empty variable + comment on where to get it (TMDB → Settings → API); `.env.local` git-ignored

@@ -85,6 +85,7 @@ describe("parseMovieBody (DESIGN §4): sub-blocks degrade to empty, never silent
       "genres",
       "watch/providers",
       "reviews",
+      "recommendations",
     ])
       delete body[key];
     const movie = parseMovieBody(body, ctx);
@@ -98,7 +99,13 @@ describe("parseMovieBody (DESIGN §4): sub-blocks degrade to empty, never silent
     const absent = logs()
       .filter((l) => l.reason === "absent")
       .map((l) => l.block);
-    expect(absent).toEqual(["videos", "credits", "watch/providers", "reviews"]);
+    expect(absent).toEqual([
+      "videos",
+      "credits",
+      "watch/providers",
+      "reviews",
+      "recommendations",
+    ]);
   });
 
   it("one invalid genre doesn't wipe the others", () => {
@@ -162,5 +169,51 @@ describe("parseMovieBody (DESIGN §3 data contract): TMDB traps", () => {
     );
     expect(movie.cast).toHaveLength(1);
     expect(movie.cast[0].character).toBe("Mandrake / Muffley");
+  });
+});
+
+describe('parseMovieBody: recommendations ("More like this")', () => {
+  const item = (id: number) => ({
+    id,
+    title: `Rec ${id}`,
+    poster_path: `/r${id}.jpg`,
+    release_date: "2001-01-01",
+    vote_average: 7,
+    vote_count: 10,
+  });
+
+  it("maps valid items, drops the movie itself and duplicates, caps at 12", () => {
+    const results = [
+      item(550),
+      item(1),
+      item(1),
+      ...Array.from({ length: 20 }, (_, i) => item(i + 2)),
+    ];
+    const recs = parseMovieBody(
+      detailBody({ recommendations: { results } }),
+      ctx,
+    ).recommendations;
+    expect(recs).toHaveLength(12);
+    expect(recs[0]).toMatchObject({ id: 1, title: "Rec 1", year: 2001 });
+    expect(recs.some((r) => r.id === 550)).toBe(false);
+  });
+
+  it("empty → [] (section hidden), no log", () => {
+    const logs = warnings();
+    expect(
+      parseMovieBody(detailBody({ recommendations: { results: [] } }), ctx)
+        .recommendations,
+    ).toEqual([]);
+    expect(logs()).toEqual([]);
+  });
+
+  it("broken or all-invalid block → [] and logged (degrades like any sub-block)", () => {
+    const logs = warnings();
+    parseMovieBody(detailBody({ recommendations: "nope" }), ctx);
+    parseMovieBody(
+      detailBody({ recommendations: { results: [{ id: "x" }] } }),
+      ctx,
+    );
+    expect(logs().filter((l) => l.block === "recommendations")).toHaveLength(2);
   });
 });

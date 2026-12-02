@@ -93,4 +93,6 @@ export type MovieDetail = MovieSummary & {
   trailer: Trailer | null;
   watchProviders: WatchProviders | null;
   reviews: Reviews;
+  /** "More like this": TMDB recommendations, hidden when empty. */
+  recommendations: MovieSummary[];
 };

@@ -66,6 +66,7 @@ export const MovieDetailRootSchema = z.object({
   credits: z.unknown().optional(),
   "watch/providers": z.unknown().optional(),
   reviews: z.unknown().optional(),
+  recommendations: z.unknown().optional(),
 });
 
 /** Sub-blocks: each parsed separately; an invalid envelope becomes empty,

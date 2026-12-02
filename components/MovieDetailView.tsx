@@ -2,6 +2,7 @@ import type { MovieDetail } from "@/lib/tmdb/types";
 import { BackLink } from "./BackLink";
 import { CastList } from "./CastList";
 import { RatingValue } from "./RatingValue";
+import { RecommendationsSection } from "./RecommendationsSection";
 import { ReviewsSection } from "./ReviewsSection";
 import { TmdbImage } from "./TmdbImage";
 import { TrailerPlayer } from "./TrailerPlayer";
@@ -181,6 +182,8 @@ export function MovieDetailView({ movie }: { movie: MovieDetail }) {
         )}
 
         <ReviewsSection reviews={movie.reviews} />
+
+        <RecommendationsSection movies={movie.recommendations} />
       </div>
     </main>
   );

@@ -62,6 +62,7 @@ export function detailBody(overrides: Record<string, unknown> = {}) {
     },
     "watch/providers": { results: {} },
     reviews: { results: [], total_results: 0 },
+    recommendations: { results: [] },
     ...overrides,
   };
 }

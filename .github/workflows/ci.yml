@@ -24,3 +24,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run format:check
       - run: npm test
+      # Catches build-time failures and routes that accidentally turn dynamic
+      # before Vercel does. Needs the TMDB_READ_TOKEN repository secret.
+      - run: npm run build
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}

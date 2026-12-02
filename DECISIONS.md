@@ -8,13 +8,13 @@ Decision log. Each entry has the decision, my rationale and an honest **origin**
 
 Rationale written in Spanish is translated literally and marked _(translated)_.
 
-The base design lives in [DESIGN.md](./DESIGN.md) (all **Candidate**). This file records decisions made after the brief was written.
+The base design lives in [DESIGN.md](./DESIGN.md): the original brief is **Candidate**; later revisions there are labeled. This file records decisions made after the brief was written.
 
 ---
 
 ## D1. Architecture, rendering, data contract, errors, stack (DESIGN.md §1–§6)
 
-**Origin:** Candidate. See DESIGN.md for rationale, alternatives and limitations.
+**Origin:** Candidate for the original brief. Everything in DESIGN.md marked "revised during build" is AI-drafted, candidate-approved; quotes marked _(translated)_ are the candidate's own words. See DESIGN.md for rationale, alternatives and limitations.
 
 ---
 
@@ -251,3 +251,27 @@ _(translated)_
   - Verified: no-JS search shows visible results; a simulated 429 keeps the input text and shows the inline message (no `error.tsx`); typing again brings results; `/search?q=乱` finds _Ran_.
 
 **Implementation notes** _(AI, within this spec)_: the fallback `error.tsx` calls `retry()`, not `reset()`: in Next 16.3+ `reset()` re-renders without re-fetching. A single `useTransition` is shared by the form and the results area through a small client provider, so results stay server HTML. The live region is persistent and results write into it, because a region mounted together with its text is often not announced. Trending and search share one list parser (same §4 rules: drop + log invalid items, none valid → throw). The input follows external URL changes (header link, browser back/forward) without overwriting what the user is typing. Verified in Chrome: search → detail → "← Back" returns to the same search with its results. To fit logo, tabs and the search icon at 320 px, tabs and logo are slightly smaller below 360 px (measured: no overflow at 320/360/390/768).
+
+---
+
+## D17. Recommendations ("More like this")
+
+**Origin:** Candidate, prompted by the simulated hiring panel (no discovery feature beyond trending).
+
+_(translated)_ Add recommended movies: `recommendations` in `append_to_response`, the same poster grid, hidden when empty. Nothing else the panel suggested goes in.
+
+**Implementation notes** _(AI, within this spec)_: same validation and mapping as the trending grid; the movie itself and duplicates are dropped; capped at 12 (two rows of 6 on desktop); a broken or all-invalid block degrades to empty and is logged like any sub-block.
+
+---
+
+## D18. Pre-delivery changes after the reviews
+
+**Origin:** Candidate, after the full-diff review, the simulated hiring panel and the production-readiness audit (all run by the AI).
+
+_(translated)_
+
+- Time spent: reported separately, when the brief was covered and what was added after by choice (the author fills in the numbers).
+- Labels: "Candidate" only for the original brief; the rest of DESIGN.md is marked "revised during build (AI-drafted, candidate-approved)". `AGENTS.md` (Next.js agent boilerplate) removed; `.claude/agents/reviewer.md` kept with a neutral description and mentioned in the README as part of the workflow. Commit history untouched.
+- README: one page, no internal labels, the not-applicable checklist rows in one line; the key decisions are written by the author.
+- `prefetch={false}` only on search results: measured, each search prefetched (and rendered, calling TMDB for) the visible results' detail pages; now 0.
+- Security headers, `next build` in CI (with the token as a repository secret) and Dependabot. Speed Insights stays in Next steps.

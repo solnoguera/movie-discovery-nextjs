@@ -4,12 +4,13 @@ import type { z } from "zod";
 import { TmdbUpstreamError } from "./classify";
 import { tmdbImageUrl } from "./images";
 import { logWarn, type LogContext } from "./log";
-import { toRating, toReleaseDate, toYear } from "./mappers";
+import { toMovieSummary, toRating, toReleaseDate, toYear } from "./mappers";
 import {
   CastMemberSchema,
   CreditsEnvelopeSchema,
   CrewMemberSchema,
   GenreSchema,
+  MovieListItemSchema,
   MovieDetailRootSchema,
   ResultsEnvelopeSchema,
   VideoSchema,
@@ -19,14 +20,18 @@ import { parseUsProviders } from "./providers";
 import { parseReviews } from "./reviews";
 import { pickTrailer } from "./trailer";
 import { validItems } from "./validate";
-import type { CastMember, MovieDetail } from "./types";
+import type { CastMember, MovieDetail, MovieSummary } from "./types";
 
 const APPENDED_BLOCKS = [
   "videos",
   "credits",
   "watch/providers",
   "reviews",
+  "recommendations",
 ] as const;
+
+/** "More like this" grid size (two rows of 6 on desktop). */
+export const RECOMMENDATIONS_LIMIT = 12;
 
 /** Top-billed cast shown on the page. */
 export const CAST_LIMIT = 12;
@@ -87,6 +92,9 @@ export function parseMovieBody(body: unknown, ctx: LogContext): MovieDetail {
       warn("watch/providers"),
     ),
     reviews: parseReviews(raw.reviews, raw.id, () => warn("reviews")),
+    recommendations: parseRecommendations(raw.recommendations, raw.id, () =>
+      warn("recommendations"),
+    ),
   };
 }
 
@@ -158,4 +166,33 @@ function parseCredits(
   ];
 
   return { cast, directors };
+}
+
+/** TMDB recommendations as list items: same validation and mapping as the
+ *  trending grid; deduped, never the movie itself, capped. Degrades to []
+ *  like any sub-block (logged when invalid or when every item fails). */
+function parseRecommendations(
+  block: unknown,
+  movieId: number,
+  onInvalid: () => void,
+): MovieSummary[] {
+  if (block === undefined) return []; // absence is logged by parseMovieBody
+  const envelope = ResultsEnvelopeSchema.safeParse(block);
+  if (!envelope.success) {
+    onInvalid();
+    return [];
+  }
+  const seen = new Set<number>([movieId]);
+  const movies: MovieSummary[] = [];
+  for (const item of validItems(
+    envelope.data.results,
+    MovieListItemSchema,
+    onInvalid,
+  )) {
+    if (movies.length === RECOMMENDATIONS_LIMIT) break;
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    movies.push(toMovieSummary(item));
+  }
+  return movies;
 }
