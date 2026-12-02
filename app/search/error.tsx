@@ -1,7 +1,8 @@
 "use client";
 
-// TMDB failures on search (D16). retry() re-fetches the segment; in Next 16.3+
-// reset() would only re-render without calling TMDB again.
+// Unexpected errors on /search only (D16): classified TMDB failures are shown
+// inline by SearchResults. retry() re-fetches the segment; in Next 16.3+
+// reset() would only re-render without re-fetching.
 export default function SearchError({
   retry,
 }: {
@@ -13,9 +14,7 @@ export default function SearchError({
       <h1 className="font-display text-4xl text-zinc-50">
         Search is unavailable right now.
       </h1>
-      <p className="mt-3 text-sm text-zinc-400">
-        TMDB didn&apos;t respond as expected. It&apos;s usually temporary.
-      </p>
+      <p className="mt-3 text-sm text-zinc-400">Please try again.</p>
       <button
         type="button"
         onClick={() => retry()}

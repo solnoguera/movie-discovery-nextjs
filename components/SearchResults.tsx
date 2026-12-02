@@ -1,10 +1,18 @@
-import { searchMovies } from "@/lib/tmdb";
+import { searchListPath } from "@/lib/navigation";
+import { searchMovies, TmdbUpstreamError, type MovieList } from "@/lib/tmdb";
 import { Announce } from "./Announce";
 import { PosterCard } from "./PosterCard";
 
 export const SEARCH_STATUS_ID = "search-status";
+export const SEARCH_UNAVAILABLE = "Search is unavailable right now.";
 
-/** Server component: one no-store TMDB request per query (D16). */
+/**
+ * Server component: one no-store TMDB request per query (D16). A classified
+ * TMDB failure is shown inline instead of thrown: /search is never cached, so
+ * there's no ISR entry to protect (the reason other pages throw), and keeping
+ * the form and the typed text is better than replacing the page. Anything
+ * unexpected still throws to app/search/error.tsx.
+ */
 export async function SearchResults({
   query,
   typed,
@@ -12,8 +20,27 @@ export async function SearchResults({
   query: string;
   typed: string;
 }) {
-  const { movies, totalResults } = await searchMovies(query);
+  let list: MovieList;
+  try {
+    list = await searchMovies(query);
+  } catch (error) {
+    if (!(error instanceof TmdbUpstreamError)) throw error;
+    return (
+      <div className="mt-10">
+        <Announce text={SEARCH_UNAVAILABLE} regionId={SEARCH_STATUS_ID} />
+        <p className="text-zinc-300">{SEARCH_UNAVAILABLE}</p>
+        {/* A real link to the same URL: retries without JS too. */}
+        <a
+          href={searchListPath(typed)}
+          className="mt-4 inline-flex h-10 items-center rounded-full bg-zinc-50 px-5 text-sm font-medium text-bg outline-hidden hover:bg-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+        >
+          Try again
+        </a>
+      </div>
+    );
+  }
 
+  const { movies, totalResults } = list;
   if (movies.length === 0) {
     const message = `No movies found for “${typed}”.`;
     return (
@@ -44,21 +71,5 @@ export async function SearchResults({
         ))}
       </ul>
     </section>
-  );
-}
-
-export function SearchResultsSkeleton() {
-  return (
-    <div aria-hidden className="mt-10 animate-pulse motion-reduce:animate-none">
-      <div className="mb-6 h-4 w-48 rounded bg-zinc-800" />
-      <div className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-        {Array.from({ length: 12 }, (_, i) => (
-          <div key={i}>
-            <div className="aspect-[2/3] rounded-md bg-surface" />
-            <div className="mt-3 h-3.5 w-3/4 rounded bg-zinc-800" />
-          </div>
-        ))}
-      </div>
-    </div>
   );
 }

@@ -15,6 +15,8 @@ Design brief written before coding. Each decision opens with my rationale, then 
 
 _(Translated literally from my original Spanish. Search ships as block 6c, see §7.)_
 
+_Search, as built (block 6c, D16):_ results render directly in the `/search` Server Component (no Suspense), so they arrive visible in the HTML without JS; with JS, the form's `useTransition` keeps the previous results on screen, dimmed, with "Searching…" next to the input. TMDB failures are shown inline (see §4).
+
 **Choice**
 
 - Server Components call TMDB directly through `lib/tmdb/`. Its public entry (`index.ts`) and everything that touches the token (`client.ts`, `env.ts`) start with `import "server-only"`, so importing them from a client component breaks the build (§3).
@@ -122,7 +124,15 @@ Input schemas (procedure-shaped):
 
 ```ts
 const TrendingWindow = z.enum(["day", "week"]);
-const SearchQuery = z.string().trim().toLowerCase().min(2).max(100);
+// Revised in block 6c (D16): 1–100 code points after trim; lowercased only for TMDB.
+// No 2-char minimum: it didn't stop scripts and blocked real titles (乱, "Ran").
+// The real protection is rate limiting (Next steps).
+const SearchQuery = z
+  .string()
+  .trim()
+  .min(1)
+  .refine((s) => Array.from(s).length <= 100)
+  .transform((s) => s.toLowerCase());
 // Regex on the raw param first, then conversion to number (DECISIONS.md D7)
 const MOVIE_ID_PATTERN = /^[1-9]\d{0,7}$/;
 const MovieId = z.string().regex(MOVIE_ID_PATTERN).transform(Number);
@@ -164,16 +174,18 @@ const MovieId = z.string().regex(MOVIE_ID_PATTERN).transform(Number);
 
 **Choice**
 
-| TMDB response                                | `lib/tmdb` does                                             | Result                                                                                                        | Cached?         |
-| -------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------- |
-| 200                                          | Returns data                                                | Normal page                                                                                                   | Yes             |
-| 404                                          | Page calls `notFound()`                                     | "Movie not found"                                                                                             | Yes             |
-| 5xx, 429, network                            | Throws                                                      | `error.tsx` ("We couldn't load this movie" + Try again → `retry()`, Next 16.3+ name for re-fetch + re-render) | No              |
-| Trending has items, none valid               | Throws (contract changed)                                   | ISR keeps the last good home                                                                                  | No              |
-| Trending is truly empty                      | Empty state ("No trending movies right now")                | —                                                                                                             | Yes             |
-| Secondary reviews request: 5xx, 429, timeout | Degrades to page-1 reviews and logs `tmdb_subblock_dropped` | Normal page, older reviews shown as the latest                                                                | Yes (up to 6 h) |
+| TMDB response                                | `lib/tmdb` does                                             | Result                                                                                                        | Cached?                      |
+| -------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| 200                                          | Returns data                                                | Normal page                                                                                                   | Yes                          |
+| 404                                          | Page calls `notFound()`                                     | "Movie not found"                                                                                             | Yes                          |
+| 5xx, 429, network                            | Throws                                                      | `error.tsx` ("We couldn't load this movie" + Try again → `retry()`, Next 16.3+ name for re-fetch + re-render) | No                           |
+| Trending has items, none valid               | Throws (contract changed)                                   | ISR keeps the last good home                                                                                  | No                           |
+| Trending is truly empty                      | Empty state ("No trending movies right now")                | —                                                                                                             | Yes                          |
+| Secondary reviews request: 5xx, 429, timeout | Degrades to page-1 reviews and logs `tmdb_subblock_dropped` | Normal page, older reviews shown as the latest                                                                | Yes (up to 6 h)              |
+| Search (`/search`): 5xx, 429, network        | Catches the classified error                                | Inline "Search is unavailable right now." + "Try again" link to the same URL; form and typed text intact      | No (`/search` is `no-store`) |
 
 - **A 5xx must never be returned as data,** or ISR would cache a broken page.
+- **Exception: `/search` doesn't throw on TMDB failures** _(block 6c)_. The throw rule exists so ISR never caches a failure; `/search` is dynamic and `no-store`, so there is nothing to cache, and showing the error inline keeps the form and what the user typed. `app/search/error.tsx` only handles unexpected errors.
 - Invalid ids (not matching `/^[1-9]\d{0,7}$/`) return `notFound()` without calling TMDB. Each distinct path under `/movie/` still creates a small 404 entry in the ISR cache, the same as valid-format ids that don't exist. Accepted limitation; the fix for both is IP rate limiting in middleware (Next steps), which can also reject invalid formats there. (DECISIONS.md D7)
 - **No `loading.tsx` on `/movie/[id]`** _(revised in block 3)_. With ISR almost every visit is already-generated HTML, and `<Link>` prefetch covers navigation from the home. The skeleton only helped the first uncached render, and in exchange it made the content depend on JS: with a `loading.tsx` the page is wrapped in `<Suspense>`, the cached HTML ships the skeleton visible and the real content in a hidden block that an inline script swaps in. Trade-off accepted: the first visit to an uncached movie waits for TMDB with no skeleton.
 - Broken image URLs → same placeholder as a `null` path (`onError` in `TmdbImage`).
@@ -272,7 +284,7 @@ _(This describes the full design. Only the US-only part is shipped; the rest is 
 
 **6b Reviews:** add `reviews` to `append_to_response`; 2–3 truncated, "Read more" → review `url`, empty state, `author_details.rating` can be `null`.
 
-**6c Search** at `/search?q=`: dynamic route, URL state, debounced `router.replace` inside `useTransition`, `<Suspense key={q}>`, `no-store`, validated `q`.
+**6c Search** at `/search?q=`: dynamic route, URL state, debounced `router.replace` inside `useTransition`, `no-store`, validated `q`. _(Revised in block 6c: no `<Suspense key={q}>`, results render in the Server Component so they work without JS; pending state from the transition; TMDB errors inline. D16.)_
 
 **Next steps (README)** — out of scope by design:
 

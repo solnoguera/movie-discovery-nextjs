@@ -13,6 +13,7 @@ import type { MovieDetail, MovieSummary, TrendingWindow } from "./types";
 
 export type { MovieDetail, MovieSummary, TrendingWindow } from "./types";
 export type { MovieList } from "./trending";
+export { TmdbUpstreamError } from "./classify";
 
 const TrendingWindowSchema = z.enum(["day", "week"]);
 

@@ -5,21 +5,16 @@
 // page re-renders on the server while the input stays responsive. The URL
 // keeps what the user typed; normalization only happens when calling TMDB.
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  useEffect,
-  useRef,
-  useState,
-  useTransition,
-  type FormEvent,
-} from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { searchListPath } from "@/lib/navigation";
+import { useSearchPending } from "./SearchPending";
 
 const DEBOUNCE_MS = 300;
 
 export function SearchForm({ initialQuery }: { initialQuery: string }) {
   const router = useRouter();
   const [value, setValue] = useState(initialQuery);
-  const [isPending, startTransition] = useTransition();
+  const { isPending, startTransition } = useSearchPending();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // The page isn't remounted when only ?q= changes (header link, browser
@@ -84,13 +79,16 @@ export function SearchForm({ initialQuery }: { initialQuery: string }) {
         autoComplete="off"
         maxLength={100}
         placeholder="Search movies by title"
-        className="h-14 w-full rounded-full bg-surface pr-12 pl-12 text-base text-zinc-100 ring-1 ring-white/10 outline-hidden placeholder:text-zinc-500 focus-visible:ring-2 focus-visible:ring-white/60"
+        className="h-14 w-full rounded-full bg-surface pr-28 pl-12 text-base text-zinc-100 ring-1 ring-white/10 outline-hidden placeholder:text-zinc-500 focus-visible:ring-2 focus-visible:ring-white/60"
       />
       {isPending && (
+        // Visual only: the live region announces the outcome.
         <span
           aria-hidden
-          className="absolute top-1/2 right-5 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-zinc-600 border-t-zinc-200 motion-reduce:animate-none"
-        />
+          className="absolute top-1/2 right-5 -translate-y-1/2 text-sm text-zinc-400"
+        >
+          Searching…
+        </span>
       )}
     </form>
   );

@@ -8,14 +8,16 @@ export const ListResponseSchema = z.object({
   total_results: z.number().int().nonnegative().optional().catch(undefined),
 });
 
-/** Search input (DESIGN.md §3): normalized only when calling TMDB; the URL
- *  keeps what the user typed. */
+/** Search input (DESIGN.md §3): 1–100 characters after trim, counted in code
+ *  points (so 乱 or an emoji is one); lowercased only when calling TMDB, the
+ *  URL keeps what the user typed. No 2-char minimum: it didn't stop scripts
+ *  and blocked real titles; the real protection is rate limiting. */
 export const SearchQuerySchema = z
   .string()
   .trim()
-  .toLowerCase()
-  .min(2)
-  .max(100);
+  .min(1)
+  .refine((s) => Array.from(s).length <= 100, "Too long")
+  .transform((s) => s.toLowerCase());
 
 export const MovieListItemSchema = z.object({
   id: z.number().int().positive(),
