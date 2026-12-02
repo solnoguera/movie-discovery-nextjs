@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Announce } from "@/components/Announce";
 import { RecordListPath } from "@/components/RecordListPath";
 import { SearchForm } from "@/components/SearchForm";
 import {
@@ -46,7 +47,10 @@ export default async function SearchPage({
           <SearchResults query={query} typed={raw.trim()} />
         </Suspense>
       ) : (
-        <p className="mt-10 text-zinc-400">Search for a movie by title.</p>
+        <>
+          <Announce text="" regionId={SEARCH_STATUS_ID} />
+          <p className="mt-10 text-zinc-400">Search for a movie by title.</p>
+        </>
       )}
     </main>
   );

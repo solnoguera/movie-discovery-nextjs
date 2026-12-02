@@ -14,7 +14,13 @@ export function Announce({
 }) {
   useEffect(() => {
     const region = document.getElementById(regionId);
-    if (region) region.textContent = text;
+    if (!region) return;
+    // Clear first so identical consecutive messages are announced again.
+    region.textContent = "";
+    const id = setTimeout(() => {
+      region.textContent = text;
+    }, 50);
+    return () => clearTimeout(id);
   }, [text, regionId]);
   return null;
 }

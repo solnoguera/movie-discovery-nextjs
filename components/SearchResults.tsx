@@ -39,7 +39,7 @@ export async function SearchResults({
       <ul className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
         {movies.map((movie) => (
           <li key={movie.id}>
-            <PosterCard movie={movie} />
+            <PosterCard movie={movie} headingLevel={3} />
           </li>
         ))}
       </ul>

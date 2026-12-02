@@ -4,7 +4,7 @@
 // With JS, typing replaces the URL after 300 ms inside a transition, so the
 // page re-renders on the server while the input stays responsive. The URL
 // keeps what the user typed; normalization only happens when calling TMDB.
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   useEffect,
   useRef,
@@ -22,11 +22,23 @@ export function SearchForm({ initialQuery }: { initialQuery: string }) {
   const [isPending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
+  // The page isn't remounted when only ?q= changes (header link, browser
+  // back/forward), so follow external URL changes. Our own navigations
+  // record what they send in `synced` first, so a slower URL update never
+  // overwrites what the user kept typing.
+  const urlQuery = useSearchParams().get("q") ?? "";
+  const [synced, setSynced] = useState(initialQuery);
+  if (urlQuery !== synced) {
+    setSynced(urlQuery);
+    setValue(urlQuery);
+  }
+
   useEffect(() => () => clearTimeout(timer.current), []);
 
   function navigate(query: string) {
     clearTimeout(timer.current);
     const href = query.trim() ? searchListPath(query) : "/search";
+    setSynced(query.trim() ? query.toWellFormed() : "");
     startTransition(() => router.replace(href, { scroll: false }));
   }
 

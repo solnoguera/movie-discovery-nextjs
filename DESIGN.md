@@ -31,7 +31,7 @@ _(Translated literally from my original Spanish. Search ships as block 6c, see �
 **Known limitations**
 
 - Each search costs an extra round-trip through the Next server.
-- No per-IP rate limiting. Real rate limiting needs an external store (Upstash/KV) in serverless. The blast radius is a free key's quota, not data or money, and the home and detail keep working from cache. → **Next step:** rate limit in middleware.
+- No per-IP rate limiting. Real rate limiting needs an external store (Upstash/KV) in serverless. The blast radius is a free key's quota, not data or money, and the home and detail keep working from cache. → **Next step:** rate limit in middleware. Debounced typing makes one request per pause, and the server finishes the TMDB call even for superseded keystrokes; trailing-space or case-only edits also refetch the same normalized query (accepted with the rest of this limit, D16).
 
 ---
 

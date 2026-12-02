@@ -10,11 +10,15 @@ const POSTER_SIZES =
 export function PosterCard({
   movie,
   rank,
+  headingLevel = 2,
 }: {
   movie: MovieSummary;
   /** Trending position; omitted in search results (no ranking). */
   rank?: number;
+  /** h3 when the grid sits under its own h2 (search results). */
+  headingLevel?: 2 | 3;
 }) {
+  const Heading = headingLevel === 3 ? "h3" : "h2";
   return (
     <Link
       href={`/movie/${movie.id}`}
@@ -54,10 +58,10 @@ export function PosterCard({
       </div>
       {/* Accessible name reads "Rank 2, Title, 2026, rated 8.4 out of 10":
           the visual rank and rating badges above are aria-hidden. */}
-      <h2 className="mt-3 line-clamp-1 text-sm font-medium text-zinc-100 group-hover:text-white">
+      <Heading className="mt-3 line-clamp-1 text-sm font-medium text-zinc-100 group-hover:text-white">
         {rank !== undefined && <span className="sr-only">Rank {rank}, </span>}
         {movie.title}
-      </h2>
+      </Heading>
       <p className="mt-0.5 text-xs text-zinc-400">
         {movie.year ?? "TBA"}
         <span className="sr-only">

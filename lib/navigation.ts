@@ -19,7 +19,11 @@ export function activeTrendingPath(pathname: string): TrendingPath | null {
 
 /** The list path for a search as the user typed it (raw, URL-encoded). */
 export function searchListPath(rawQuery: string): ListPath {
-  return rawQuery ? `/search?q=${encodeURIComponent(rawQuery)}` : "/search";
+  // toWellFormed: a lone surrogate (half an emoji) would make
+  // encodeURIComponent throw.
+  return rawQuery
+    ? `/search?q=${encodeURIComponent(rawQuery.toWellFormed())}`
+    : "/search";
 }
 
 /** Accessible name of the Back link for a destination. */
