@@ -151,3 +151,26 @@ The base design lives in [DESIGN.md](./DESIGN.md) (all **Candidate**). This file
 - `TMDB_READ_TOKEN` is set in the Vercel project's env vars before the first deploy; without it the build fails by design.
 - The AI confirms with the candidate before creating the repo and before deploying.
 - The TMDB token is set locally by the candidate in `.env.local`; it never goes through the chat.
+
+---
+
+## D12. Visual direction
+
+**Origin:** Candidate.
+
+_(translated)_
+
+- **Theme:** dark, near-black (`#0b0b0c`), neutral greys and a single accent, amber, used for the rating and active states. Posters stand out on dark, and it's what a film site is expected to look like.
+- **Hero for #1 of the day:** full-width backdrop with a gradient that fades into the background. On top: big title, year, rating, two lines of overview and a "View details" button. No trailer on the home, to avoid an extra request per movie.
+- **Grid #2–#20, poster-first:** 2:3 posters with only title and year below. Rating as a small badge on the poster. Ranking number discreet in the corner in display type, because it's trending and the order matters.
+- **Density:** 2 columns on mobile, 3–4 on tablet, 5–6 on desktop. Generous gaps, no card borders or shadows: the poster is the card.
+- **Typography:** a display serif for titles (Instrument Serif or Fraunces via `next/font`) for an editorial feel away from the template look; Geist or Inter for UI and small text.
+- **Interaction:** on hover the poster scales slightly (1.03) with a subtle ring; visible focus uses the same ring. The Today / This week toggle is a segmented control in the header.
+- **Detail page:** same line: backdrop on top with the same gradient, poster overlapping its bottom edge, title in the serif.
+- **Spirit:** Letterboxd's poster-first approach with magazine typography.
+
+**Implementation notes** _(AI, within this direction)_
+
+- Instrument Serif picked over Fraunces (first named; single 400 weight suits a display face). Swappable in one line.
+- A short top gradient on each poster keeps the rank and rating legible on light posters.
+- The Today / This week toggle lands with `/week` in block 5.

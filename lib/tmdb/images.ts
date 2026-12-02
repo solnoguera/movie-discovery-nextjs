@@ -1,0 +1,33 @@
+// TMDB image URLs and the width → pre-sized rendition mapping used by the
+// TmdbImage loader (DESIGN.md §6). Shared by server mappers and the client
+// component, so it must stay free of `server-only` and secrets.
+
+const IMAGE_BASE = "https://image.tmdb.org/t/p";
+const ORIGINAL_SEGMENT = "/original/";
+
+export type ImageKind = "poster" | "backdrop" | "profile";
+
+// Widths TMDB serves pre-sized for each image kind.
+const SIZES: Record<ImageKind, readonly number[]> = {
+  poster: [92, 154, 185, 342, 500, 780],
+  backdrop: [300, 780, 1280],
+  profile: [45, 185],
+};
+
+/** Domain URL for a TMDB path: the original rendition, or null. */
+export function tmdbImageUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  return `${IMAGE_BASE}/original${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+/** Smallest TMDB rendition at least `width` wide; `original` above the largest. */
+export function tmdbSizedUrl(
+  src: string,
+  kind: ImageKind,
+  width: number,
+): string {
+  if (!src.startsWith(IMAGE_BASE) || !src.includes(ORIGINAL_SEGMENT))
+    return src;
+  const size = SIZES[kind].find((w) => w >= width);
+  return src.replace(ORIGINAL_SEGMENT, size ? `/w${size}/` : ORIGINAL_SEGMENT);
+}

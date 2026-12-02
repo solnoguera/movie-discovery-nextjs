@@ -1,0 +1,54 @@
+import Link from "next/link";
+import type { MovieSummary } from "@/lib/tmdb/types";
+import { RatingValue } from "./RatingValue";
+import { TmdbImage } from "./TmdbImage";
+
+const POSTER_SIZES =
+  "(min-width: 1280px) 16vw, (min-width: 1024px) 20vw, (min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw";
+
+/** The poster is the card: no border, no shadow (D12). */
+export function PosterCard({
+  movie,
+  rank,
+}: {
+  movie: MovieSummary;
+  rank: number;
+}) {
+  return (
+    <Link
+      href={`/movie/${movie.id}`}
+      className="group block rounded-md outline-none"
+    >
+      <div className="bg-surface relative aspect-[2/3] overflow-hidden rounded-md ring-white/40 transition duration-300 ease-out group-hover:scale-[1.03] group-hover:ring-1 group-focus-visible:scale-[1.03] group-focus-visible:ring-2 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
+        <TmdbImage
+          src={movie.posterUrl}
+          kind="poster"
+          alt={`${movie.title} poster`}
+          sizes={POSTER_SIZES}
+          className="object-cover"
+        />
+        {/* Top scrim keeps the rank and rating legible on light posters. */}
+        <div
+          aria-hidden
+          className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/60 to-transparent"
+        />
+        <span
+          aria-label={`Rank ${rank}`}
+          className="font-display absolute top-1.5 left-2.5 text-3xl leading-none text-white/85 [text-shadow:0_1px_8px_rgb(0_0_0/0.7)]"
+        >
+          {rank}
+        </span>
+        {movie.rating && (
+          <RatingValue
+            rating={movie.rating}
+            className="absolute top-2 right-2 rounded-full bg-black/65 px-2 py-0.5 text-xs font-medium text-zinc-100 backdrop-blur-sm"
+          />
+        )}
+      </div>
+      <h2 className="mt-3 line-clamp-1 text-sm font-medium text-zinc-100 group-hover:text-white">
+        {movie.title}
+      </h2>
+      <p className="mt-0.5 text-xs text-zinc-500">{movie.year ?? "TBA"}</p>
+    </Link>
+  );
+}

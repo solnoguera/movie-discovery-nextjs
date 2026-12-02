@@ -1,0 +1,78 @@
+"use client";
+
+// next/image with a per-kind loader that maps the requested width to TMDB's
+// pre-sized renditions (DESIGN.md §6): keeps srcset + lazy loading without
+// spending Vercel image-optimization quota. Client component because function
+// props (loader, onError) can't be passed from a Server Component.
+import Image, { type ImageLoader } from "next/image";
+import { useState } from "react";
+import { tmdbSizedUrl, type ImageKind } from "@/lib/tmdb/images";
+
+const loaders: Record<ImageKind, ImageLoader> = {
+  poster: ({ src, width }) => tmdbSizedUrl(src, "poster", width),
+  backdrop: ({ src, width }) => tmdbSizedUrl(src, "backdrop", width),
+  profile: ({ src, width }) => tmdbSizedUrl(src, "profile", width),
+};
+
+type TmdbImageProps = {
+  src: string | null;
+  kind: ImageKind;
+  alt: string;
+  sizes: string;
+  className?: string;
+  preload?: boolean;
+};
+
+/** Fills its (positioned) parent. A null src or a broken URL renders the same placeholder. */
+export function TmdbImage({
+  src,
+  kind,
+  alt,
+  sizes,
+  className,
+  preload,
+}: TmdbImageProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+
+  if (!src || failedSrc === src) {
+    return <ImagePlaceholder kind={kind} label={alt} />;
+  }
+
+  return (
+    <Image
+      src={src}
+      loader={loaders[kind]}
+      alt={alt}
+      fill
+      sizes={sizes}
+      preload={preload}
+      className={className}
+      onError={() => setFailedSrc(src)}
+    />
+  );
+}
+
+function ImagePlaceholder({ kind, label }: { kind: ImageKind; label: string }) {
+  if (kind === "backdrop") {
+    return <div aria-hidden className="bg-surface absolute inset-0" />;
+  }
+  return (
+    <div
+      role="img"
+      aria-label={label}
+      className="bg-surface absolute inset-0 flex items-center justify-center text-zinc-600"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        className="h-8 w-8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.5}
+        aria-hidden
+      >
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4" />
+      </svg>
+    </div>
+  );
+}

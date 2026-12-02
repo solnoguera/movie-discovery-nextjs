@@ -1,0 +1,72 @@
+// server-only fetch wrapper: builds the request, sends the token as a Bearer
+// header (never in the URL), and delegates the cache-safety decision to the
+// pure classifyResponse (DECISIONS.md D10).
+import "server-only";
+import { env } from "./env";
+import { classifyResponse, TmdbUpstreamError } from "./classify";
+import { logError } from "./log";
+
+const API_BASE = "https://api.themoviedb.org/3";
+const TIMEOUT_MS = 8000;
+
+export type TmdbResult = { found: true; body: unknown } | { found: false };
+
+type TmdbRequest = {
+  path: string;
+  params?: Record<string, string>;
+  /** Caller-provided label for logs: the wrapper can't read the Next route
+   *  without headers(), which would make static routes dynamic (D6). */
+  route: string;
+  init?: Pick<RequestInit, "cache">;
+};
+
+export async function tmdbFetch({
+  path,
+  params = {},
+  route,
+  init,
+}: TmdbRequest): Promise<TmdbResult> {
+  const url = `${API_BASE}${path}?${new URLSearchParams(params)}`;
+
+  try {
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        ...init,
+        headers: {
+          Authorization: `Bearer ${env.TMDB_READ_TOKEN}`,
+          Accept: "application/json",
+        },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch (cause) {
+      classifyResponse({ kind: "network_error", cause }); // always throws
+      throw cause; // unreachable; keeps TS control flow honest
+    }
+
+    if (
+      classifyResponse({ kind: "response", status: response.status }) ===
+      "not_found"
+    ) {
+      return { found: false };
+    }
+
+    try {
+      return { found: true, body: await response.json() };
+    } catch (cause) {
+      // A 200 with an unreadable body is an upstream failure, not data.
+      throw new TmdbUpstreamError(
+        response.status,
+        "TMDB returned invalid JSON",
+        { cause },
+      );
+    }
+  } catch (error) {
+    logError("tmdb_error", {
+      status: error instanceof TmdbUpstreamError ? error.status : null,
+      path,
+      route,
+    });
+    throw error;
+  }
+}

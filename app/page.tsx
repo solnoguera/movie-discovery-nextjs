@@ -1,14 +1,11 @@
-// Block 0 placeholder, replaced by the trending grid in block 1.
-// The side-effect import runs the env check, so the build fails without the
-// token and the first Vercel deploy already exercises it.
-import "@/lib/tmdb/env";
+import { TrendingView } from "@/components/TrendingView";
+import { getTrending } from "@/lib/tmdb";
 
+// Static, prerendered at build, ISR every hour (DESIGN.md §2). Must not read
+// cookies(), headers() or searchParams, or the route turns dynamic.
 export const revalidate = 3600;
 
-export default function Home() {
-  return (
-    <main className="flex min-h-screen items-center justify-center">
-      <p className="text-zinc-500">Movie discovery — coming soon</p>
-    </main>
-  );
+export default async function Home() {
+  const movies = await getTrending("day");
+  return <TrendingView movies={movies} heroLabel="#1 trending today" />;
 }
