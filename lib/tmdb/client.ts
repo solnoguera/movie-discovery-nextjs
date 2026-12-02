@@ -18,6 +18,8 @@ type TmdbRequest = {
    *  without headers(), which would make static routes dynamic (D6). */
   route: string;
   init?: Pick<RequestInit, "cache">;
+  /** Defaults to 8 s; best-effort secondary calls pass a shorter one. */
+  timeoutMs?: number;
 };
 
 export async function tmdbFetch({
@@ -25,6 +27,7 @@ export async function tmdbFetch({
   params = {},
   route,
   init,
+  timeoutMs = TIMEOUT_MS,
 }: TmdbRequest): Promise<TmdbResult> {
   const url = `${API_BASE}${path}?${new URLSearchParams(params)}`;
 
@@ -37,7 +40,7 @@ export async function tmdbFetch({
           Authorization: `Bearer ${env.TMDB_READ_TOKEN}`,
           Accept: "application/json",
         },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (cause) {
       classifyResponse({ kind: "network_error", cause }); // always throws

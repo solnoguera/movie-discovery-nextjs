@@ -22,12 +22,15 @@ const page1 = (total_results: number, total_pages: number) => ({
 
 describe("latestReviewPages (DESIGN §2: second request only when > 20 reviews)", () => {
   it.each([
-    [13, 1, { fetch: [], keepFirstPage: true }],
-    [60, 3, { fetch: [3], keepFirstPage: false }], // last page has 20
-    [41, 3, { fetch: [2, 3], keepFirstPage: false }], // last page has 1 → also the one before
-    [22, 2, { fetch: [2], keepFirstPage: true }], // last page has 2, previous is page 1 (already here)
-  ])("%i reviews / %i pages → %j", (total, pages, plan) => {
-    expect(latestReviewPages(total, pages)).toEqual(plan);
+    [13, 1, []],
+    [60, 3, [3]], // last page has 20
+    [43, 3, [3]], // exactly 3 on the last page
+    [41, 3, [2, 3]], // 1 on the last page → also the one before
+    [22, 2, [2]], // 2 on page 2, previous is page 1 (already here)
+    [0, 3, [2, 3]], // inconsistent totals: clamped to 0 on the last page
+    [999_999, 50_000, []], // beyond TMDB's 500-page cap → don't fetch
+  ])("%i reviews / %i pages → %j", (total, pages, expected) => {
+    expect(latestReviewPages(total, pages)).toEqual(expected);
   });
 });
 
@@ -63,7 +66,7 @@ describe("withLatestReviews (D15: most recent reviews, never takes the page down
     expect(ids.slice(1).every((id) => id.startsWith("2025"))).toBe(true);
   });
 
-  it("> 20 with < 3 on page 2: reuses page 1 instead of fetching it", async () => {
+  it("> 20 with < 3 on page 2: page 1 (already here) fills the remaining slot", async () => {
     const fetchPage = vi.fn(async () => ({
       results: [year(2026, 0), year(2026, 1)],
     }));
@@ -74,6 +77,19 @@ describe("withLatestReviews (D15: most recent reviews, never takes the page down
       "2026-0",
       "2019-19",
     ]);
+  });
+
+  it("an empty or all-invalid last page doesn't wipe the reviews: page 1 fills the slots", async () => {
+    for (const results of [[], [{ id: "x" }, { nope: true }]]) {
+      const block = await withLatestReviews(
+        page1(60, 3),
+        vi.fn(async () => ({ results })),
+        vi.fn(),
+      );
+      const items = parseReviews(block, 1, vi.fn()).items;
+      expect(items).toHaveLength(3);
+      expect(items.every((r) => r.createdAt.startsWith("2019"))).toBe(true);
+    }
   });
 
   it.each([

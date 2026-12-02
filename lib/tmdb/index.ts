@@ -43,7 +43,8 @@ export async function getTrending(
 }
 
 /**
- * One request: detail + videos + credits + watch/providers (DESIGN.md §2).
+ * One request: detail + videos + credits + watch/providers + reviews, plus a
+ * second one for the most recent reviews only when there are > 20 (DESIGN.md §2).
  * Returns null for a non-canonical id (D7: 404 without calling TMDB) or a
  * TMDB 404. Upstream failures throw (error.tsx; ISR keeps the last good page).
  * Wrapped in React `cache()` so generateMetadata and the page share one call.
@@ -69,17 +70,21 @@ export const getMovie = cache(
     const body =
       typeof result.body === "object" &&
       result.body !== null &&
-      "reviews" in result.body
+      "reviews" in result.body &&
+      // Skip extra requests for a body parseMovieBody will reject anyway.
+      "id" in result.body &&
+      result.body.id === id.data
         ? {
             ...result.body,
             reviews: await withLatestReviews(
               result.body.reviews,
               (page) => fetchReviewsPage(id.data, page),
-              () =>
+              (page) =>
                 logWarn("tmdb_subblock_dropped", {
                   id: id.data,
                   block: "reviews",
                   reason: "reviews_latest_failed",
+                  page,
                   ...ctx,
                 }),
             ),
@@ -102,7 +107,10 @@ async function fetchReviewsPage(
   const result = await tmdbFetch({
     path: `/movie/${movieId}/reviews`,
     params: { language: "en-US", page: String(page) },
-    route: "movie_reviews",
+    route: `movie_reviews_p${page}`,
+    // Best-effort: a slow secondary call mustn't double the wait on a first,
+    // uncached visit (no loading.tsx on the detail).
+    timeoutMs: 3000,
   });
   if (!result.found) {
     throw new TmdbUpstreamError(

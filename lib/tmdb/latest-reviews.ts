@@ -6,6 +6,8 @@ import { z } from "zod";
 import { REVIEWS_SHOWN } from "./reviews";
 
 export const REVIEWS_PAGE_SIZE = 20;
+/** TMDB rejects page numbers above 500 on paginated endpoints. */
+export const TMDB_MAX_PAGE = 500;
 
 const PagingSchema = z.object({
   results: z.array(z.unknown()),
@@ -14,60 +16,69 @@ const PagingSchema = z.object({
 });
 const PageSchema = z.object({ results: z.array(z.unknown()) });
 
-export type ReviewPagePlan = { fetch: number[]; keepFirstPage: boolean };
-
 /**
- * ≤ 1 page → nothing to fetch. Otherwise the last page; if it holds fewer
- * than 3 reviews, also the one before it, unless that's page 1 (already here).
+ * Pages to fetch: ≤ 1 page (or beyond TMDB's cap) → none. Otherwise the last
+ * page; if it holds fewer than 3 reviews, also the one before it, unless that
+ * is page 1 (already in the main response).
  */
 export function latestReviewPages(
   totalResults: number,
   totalPages: number,
-): ReviewPagePlan {
-  if (totalPages <= 1) return { fetch: [], keepFirstPage: true };
-  const onLastPage = totalResults - REVIEWS_PAGE_SIZE * (totalPages - 1);
-  if (onLastPage >= REVIEWS_SHOWN)
-    return { fetch: [totalPages], keepFirstPage: false };
+): number[] {
+  if (totalPages <= 1 || totalPages > TMDB_MAX_PAGE) return [];
+  const onLastPage = Math.min(
+    REVIEWS_PAGE_SIZE,
+    Math.max(0, totalResults - REVIEWS_PAGE_SIZE * (totalPages - 1)),
+  );
+  if (onLastPage >= REVIEWS_SHOWN) return [totalPages];
   const previous = totalPages - 1;
-  return previous === 1
-    ? { fetch: [totalPages], keepFirstPage: true }
-    : { fetch: [previous, totalPages], keepFirstPage: false };
+  return previous === 1 ? [totalPages] : [previous, totalPages];
 }
 
 /**
- * Returns the reviews block with its results replaced by the most recent
- * page(s). A secondary block must never take the page down: if any request
- * fails or returns an unexpected shape, onFail is called and the original
- * page-1 block is returned unchanged.
+ * Returns the reviews block with the latest page(s) merged in. Page 1 is
+ * always kept in the pool: parseReviews sorts newest-first and takes 3, so
+ * page-1 reviews only show when the newer pages can't fill the slots (empty,
+ * invalid or shorter than the counts predicted). A secondary block must never
+ * take the page down: on any failure or unexpected shape, onFail is called and
+ * the original page-1 block is returned unchanged.
  */
 export async function withLatestReviews(
   block: unknown,
   fetchPage: (page: number) => Promise<unknown>,
-  onFail: () => void,
+  onFail: (page: number | null) => void,
 ): Promise<unknown> {
   const paging = PagingSchema.safeParse(block);
   if (!paging.success) return block; // parseReviews handles/logs invalid blocks
-  const plan = latestReviewPages(
+  const pages = latestReviewPages(
     paging.data.total_results,
     paging.data.total_pages,
   );
-  if (plan.fetch.length === 0) return block;
+  if (pages.length === 0) return block;
 
+  let current: number | null = null;
   try {
-    const pages = await Promise.all(plan.fetch.map((page) => fetchPage(page)));
-    const latest = pages.flatMap((body) => {
-      const page = PageSchema.safeParse(body);
-      if (!page.success) throw new Error("unexpected reviews page shape");
-      return page.data.results;
+    const bodies = await Promise.all(
+      pages.map(async (page) => {
+        try {
+          return { page, body: await fetchPage(page) };
+        } catch (error) {
+          current = page;
+          throw error;
+        }
+      }),
+    );
+    const latest = bodies.flatMap(({ page, body }) => {
+      const parsed = PageSchema.safeParse(body);
+      if (!parsed.success) {
+        current = page;
+        throw new Error("unexpected reviews page shape");
+      }
+      return parsed.data.results;
     });
-    return {
-      ...paging.data,
-      results: plan.keepFirstPage
-        ? [...paging.data.results, ...latest]
-        : latest,
-    };
+    return { ...paging.data, results: [...paging.data.results, ...latest] };
   } catch {
-    onFail();
+    onFail(current);
     return block;
   }
 }
