@@ -9,6 +9,15 @@ describe("stripMarkdown (6b: reviews as plain text, no markdown library)", () =>
     ["one\n\n\n\ntwo\nthree", "one two three"],
     ["snake_case_name and 2*3*4 stay", "snake_case_name and 2*3*4 stay"],
     ["<script>alert(1)</script>", "<script>alert(1)</script>"], // left as text; React escapes it
+    [
+      "[film](https://en.wikipedia.org/wiki/Fight_Club_(film)) rocks",
+      "film rocks",
+    ],
+    ["![poster](https://x.test/p.jpg) here", "poster here"],
+    // Pinned behavior of the "basic syntax" scope (D15):
+    ["__init__ and 2**3**4", "init and 234"],
+    ["- bullet\n# heading\n> quote", "- bullet # heading > quote"],
+    ["**unclosed bold", "**unclosed bold"],
   ])("%j → %j", (input, expected) => {
     expect(stripMarkdown(input)).toBe(expected);
   });
@@ -31,6 +40,18 @@ describe("truncateAtWord (6b: ~300 chars, cut on a word boundary, with …)", ()
     expect(truncateAtWord("Great movie, really great.", 13).text).toBe(
       "Great movie…",
     );
+  });
+
+  it("a boundary too early to keep most text → hard cut instead", () => {
+    const text = `Wow ${"x".repeat(400)}`;
+    const { text: out } = truncateAtWord(text, 300);
+    expect(Array.from(out)).toHaveLength(301);
+    expect(out.startsWith("Wow x")).toBe(true);
+  });
+
+  it("a space exactly at the limit → 300 chars + …", () => {
+    const text = `${"a".repeat(300)} tail`;
+    expect(truncateAtWord(text, 300).text).toBe(`${"a".repeat(300)}…`);
   });
 
   it("text that fits is unchanged", () => {

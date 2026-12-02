@@ -55,7 +55,6 @@ describe("parseReviews (6b): 3 most recent, plain text", () => {
     expect(item.excerpt.startsWith("Great film. word word")).toBe(true);
     expect(item.excerpt.endsWith("word…")).toBe(true);
     expect(Array.from(item.excerpt).length).toBeLessThanOrEqual(301);
-    expect(item.truncated).toBe(true);
   });
 
   it("author_details.rating null → rating null (never shown as 0)", () => {
@@ -86,6 +85,58 @@ describe("parseReviews (6b): 3 most recent, plain text", () => {
     expect(
       parseReviews({ results: [bad], total_results: 1 }, 1, noop).items[0].url,
     ).toBeNull();
+  });
+
+  it("invalid created_at sorts last, consistently", () => {
+    const block = {
+      results: [
+        review("bad1", "nope"),
+        review("new", "2025-01-01T00:00:00Z"),
+        review("bad2", "??"),
+        review("old", "2020-01-01T00:00:00Z"),
+      ],
+      total_results: 4,
+    };
+    expect(parseReviews(block, 1, noop).items.map((r) => r.id)).toEqual([
+      "new",
+      "old",
+      expect.stringMatching(/^bad/),
+    ]);
+  });
+
+  it("empty or markup-only content is skipped (no empty cards) but still counted", () => {
+    const block = {
+      results: [
+        review("empty", "2026-01-01T00:00:00Z", { content: "" }),
+        review("stars", "2025-06-01T00:00:00Z", { content: "****" }),
+        review("ok", "2020-01-01T00:00:00Z"),
+      ],
+      total_results: 3,
+    };
+    const reviews = parseReviews(block, 1, noop);
+    expect(reviews.items.map((r) => r.id)).toEqual(["ok"]);
+    expect(reviews.total).toBe(3);
+  });
+
+  it("total is never lower than the reviews actually received", () => {
+    const block = {
+      results: [
+        review("a", "2024-01-01T00:00:00Z"),
+        review("b", "2024-02-01T00:00:00Z"),
+      ],
+      total_results: 0,
+    };
+    expect(parseReviews(block, 1, noop).total).toBe(2);
+  });
+
+  it("exposes the ISO timestamp for <time dateTime>", () => {
+    expect(
+      parseReviews(
+        { results: [review("a", "2024-10-15T09:00:00Z")], total_results: 1 },
+        1,
+        noop,
+      ).items[0].createdAt,
+    ).toBe("2024-10-15T09:00:00Z");
   });
 
   it("no reviews → empty items, total 0", () => {
@@ -132,6 +183,12 @@ describe("reviews sub-block (DESIGN §4): degrade to empty, never silently", () 
         reason: "absent",
       }),
     );
+  });
+
+  it("a null reviews block is invalid, not silently empty", () => {
+    const onInvalid = vi.fn();
+    expect(parseReviews(null, 1, onInvalid).items).toEqual([]);
+    expect(onInvalid).toHaveBeenCalledOnce();
   });
 
   it("an invalid reviews envelope → empty, logged", () => {

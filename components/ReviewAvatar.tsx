@@ -46,6 +46,7 @@ export function ReviewAvatar({
           width={SIZE}
           height={SIZE}
           unoptimized
+          referrerPolicy="no-referrer"
           className="h-full w-full object-cover"
           onError={() => setExternalFailed(true)}
         />

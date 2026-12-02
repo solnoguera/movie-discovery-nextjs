@@ -29,7 +29,9 @@ export function ReviewsSection({ reviews }: { reviews: Reviews }) {
                         {review.author}
                       </h3>
                       <p className="flex items-center gap-2 text-xs text-zinc-400">
-                        {review.date && <time>{review.date}</time>}
+                        {review.date && (
+                          <time dateTime={review.createdAt}>{review.date}</time>
+                        )}
                         {review.rating !== null && (
                           <RatingValue
                             rating={{ average: review.rating, count: 1 }}

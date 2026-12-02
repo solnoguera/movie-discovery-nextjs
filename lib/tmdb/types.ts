@@ -59,11 +59,12 @@ export type Review = {
   avatar: ReviewAvatar;
   /** null when the author didn't rate: hidden, never shown as 0. */
   rating: number | null;
+  /** ISO timestamp, for <time dateTime>. */
+  createdAt: string;
   /** "Oct 15, 2024", or null if created_at is invalid. */
   date: string | null;
   /** Plain text, markdown stripped, truncated at a word boundary. */
   excerpt: string;
-  truncated: boolean;
   /** The review on TMDB ("Read more"), https only. */
   url: string | null;
 };

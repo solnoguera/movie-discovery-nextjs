@@ -231,6 +231,7 @@ _(This describes the full design. Only the US-only part is shipped; the rest is 
 
 - `TmdbImage` is `"use client"` and wraps `<Image loader={tmdbLoader}>` plus the `onError` placeholder. Use it for posters, backdrops and cast photos. A function `loader` can't be passed from a Server Component.
 - Don't use a global `images.loaderFile`: it would route the YouTube thumbnail through the TMDB loader.
+- **Rendition rule** _(revised in blocks 1, 6 and 6b)_: per image kind, the smallest documented TMDB rendition that is at least 90% of the requested width (posters `w92`–`w780`, backdrops `w300`–`w1280`, profiles `w45`/`w185`, provider logos `w92`). Above the largest: `original` for posters and profiles, the largest rendition for backdrops (the LCP image) and logos. Trade-off: slightly lighter images for at most ~11% upscaling (D15).
 - Trailer: thumbnail `https://img.youtube.com/vi/{key}/hqdefault.jpg` with `<Image unoptimized>` and a play button. The iframe (`youtube-nocookie.com/embed/{key}`) loads only on click.
 
 **Alternatives dropped**

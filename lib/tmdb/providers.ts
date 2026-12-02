@@ -66,7 +66,7 @@ export function parseUsProviders(
   block: unknown,
   onInvalid: () => void,
 ): WatchProviders | null {
-  if (block === undefined || block === null) return null;
+  if (block === undefined) return null; // absence is logged by parseMovieBody
   const envelope = WatchProvidersEnvelopeSchema.safeParse(block);
   if (!envelope.success) {
     onInvalid();
