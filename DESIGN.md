@@ -1,0 +1,287 @@
+# DESIGN.md — TMDB Movie Discovery (Ordinal take-home)
+
+Design brief written before coding. Each decision opens with my rationale, then the choice, the main alternative I dropped and the known limitations. Anything marked **Next step** is designed here but not part of the shipped version.
+
+**Stack:** Next.js (App Router), React, TypeScript, Tailwind, zod, Vercel.
+**Data:** TMDB API v4 read token, `en-US`, region `US`.
+
+---
+
+## 1. Data flow: Server Components, no API layer of our own
+
+**My rationale**
+
+> Server Components call TMDB from a `server-only` module; shareable state lives in the URL. The home and `/week` are static (ISR 1 h) and search is dynamic at `/search`, with no API layer of our own because the client never requests data directly. Accepted limit: every search goes through the server and there's no per-IP rate limiting; mitigated by validating `q`/`id` and not caching searches.
+
+_(Translated literally from my original Spanish. Search ships as block 6c, see §7.)_
+
+**Choice**
+
+- Server Components call TMDB directly through `lib/tmdb/`. That module starts with `import "server-only"`, so importing it from a client component breaks the build.
+- The token lives in `TMDB_READ_TOKEN`. It has no `NEXT_PUBLIC_` prefix, so it never reaches the bundle.
+- Shareable state lives in the URL. The day/week toggle is a route (`/` and `/week`), not a query param.
+- Client components: only the trailer (thumbnail first, iframe on click) and `TmdbImage` (because of `onError`).
+
+**Alternatives dropped**
+
+- **tRPC:** its value is end-to-end types between client and server, but here the client never asks for data, because Server Components already get typed objects from `lib/tmdb`. For three reads it would be ceremony. `lib/tmdb` functions are shaped like procedures (zod input, typed output), so moving to tRPC would be mechanical. **It comes in** with the first client-side read or mutation, for example a watchlist synced to a backend or infinite scroll with React Query.
+- **Route handlers + React Query:** only worth it if search needed client cache, optimistic results or very smooth infinite scroll.
+- **Server Actions for search:** rejected. They're meant for mutations: they use POST, aren't cached and don't put the query in the URL.
+
+**Known limitations**
+
+- Each search costs an extra round-trip through the Next server.
+- No per-IP rate limiting. Real rate limiting needs an external store (Upstash/KV) in serverless. The blast radius is a free key's quota, not data or money, and the home and detail keep working from cache. → **Next step:** rate limit in middleware.
+
+---
+
+## 2. Rendering and caching
+
+**My rationale**
+
+> /movie/[id] is generated on demand with ISR (revalidate = 6 h, nothing prebuilt) from a single append_to_response request with en-US and region US. One TTL is enough because the most staleness-sensitive data (watch providers) changes over days. TMDB 5xx/429 responses throw instead of being cached, so if TMDB goes down the last good version keeps being served. Accepted limit: a movie nobody has visited yet can't be shown while TMDB is down.
+
+**Choice**
+
+| Route                   | Rendering                                                   | Revalidate                       |
+| ----------------------- | ----------------------------------------------------------- | -------------------------------- |
+| `/` (trending day)      | Static, prerendered at build, ISR                           | `export const revalidate = 3600` |
+| `/week` (trending week) | Static, prerendered at build, ISR                           | `3600`                           |
+| `/movie/[id]`           | On-demand ISR: nothing prebuilt, generated on first request | `21600` (6 h)                    |
+| `/search?q=`            | Dynamic                                                     | `cache: "no-store"`              |
+
+```ts
+// app/movie/[id]/page.tsx
+export const revalidate = 21600;
+export const dynamicParams = true;
+export function generateStaticParams() {
+  return [];
+}
+```
+
+- Detail = **one** request:
+  `GET /movie/{id}?append_to_response=videos,credits,watch/providers&language=en-US&include_video_language=en`
+  (`reviews` is added in block 6b).
+- Static and ISR pages must not read `cookies()`, `headers()` or `searchParams`. Any of those makes the route dynamic.
+- Check in the `next build` output that `/` and `/week` show as static (○).
+
+**Alternatives dropped**
+
+- **One route with `?window=week` / `?q=`:** reading `searchParams` makes the home dynamic and renders it on every request. Splitting routes by cache profile keeps the most-visited page as static HTML on the CDN.
+- **PPR / Cache Components:** would allow one route with static and dynamic parts, but adds concepts to defend for the same result.
+- **Prebuilding trending detail pages:** ties the build to TMDB for pages that go stale within hours. The first render costs one request and traffic concentrates on a few movies, so the cache fills itself.
+- **Separate fetches with different TTLs:** doubles requests and cache entries for freshness no user would notice. I'd split only if some data needed minute-level freshness (`Promise.all`, one `revalidate` each).
+
+**Known limitations**
+
+- The rating on a home card (1 h) and on the detail page (6 h) can drift, e.g. 7.9 vs 7.8. These are two snapshots of the same data; matching TTLs wouldn't fix it because each page is cached when someone visits it. The detail page is the source of truth. Accepted.
+- Adding languages or regions to the URL would multiply cache entries per movie. Not applicable today.
+
+---
+
+## 3. Data contract: validate at the boundary, map to domain types
+
+**My rationale**
+
+> TMDB responses are validated with zod at the boundary and mapped to domain types (posterUrl, year, rating: null when there are no votes), so components never see raw TMDB shapes. Invalid list items are dropped and logged, and invalid detail sub-blocks become empty; only a detail without id/title throws. pickTrailer keeps YouTube Trailers/Teasers only (else null), ranked by official, then type, then closeness to release (pre-release first), then key. Accepted limit: no reliable way to tell an original trailer from a later official re-upload.
+
+**Choice:** three layers in `lib/tmdb/`, all `server-only`.
+
+| Layer        | Contents                                                                                        | Visible to      |
+| ------------ | ----------------------------------------------------------------------------------------------- | --------------- |
+| `schemas.ts` | zod schemas for raw TMDB responses, only the fields used                                        | `lib/tmdb` only |
+| `mappers.ts` | Raw → domain (`MovieCard`, `MovieDetail`, `Trailer`)                                            | `lib/tmdb` only |
+| `index.ts`   | Public functions with validated input: `getTrending(window)`, `getMovie(id)`, `searchMovies(q)` | Pages           |
+
+Components only know domain types. They never see `poster_path` or the image base URL.
+
+| Raw TMDB                           | Domain                                                | Rule                                                                |
+| ---------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------- |
+| `poster_path: string \| null`      | `posterUrl: string \| null`                           | `null` → placeholder                                                |
+| `release_date: "" \| "1999-10-15"` | `releaseDate: string \| null`, `year: number \| null` | `""` → `null`                                                       |
+| `runtime: 0 \| null \| 139`        | `runtimeMinutes: number \| null`                      | `0`/`null` → `null` (hidden)                                        |
+| `vote_average`, `vote_count`       | `rating: { average, count } \| null`                  | `vote_count === 0` → `null`; UI shows "No ratings yet", never "0.0" |
+| `overview: ""`                     | —                                                     | UI shows "No overview available."                                   |
+| `original_title ≠ title`           | —                                                     | Shown as a subtitle                                                 |
+
+Input schemas (procedure-shaped):
+
+```ts
+const TrendingWindow = z.enum(["day", "week"]);
+const SearchQuery = z.string().trim().toLowerCase().min(2).max(100);
+// Regex on the raw param first, then conversion to number (DECISIONS.md D7)
+const MOVIE_ID_PATTERN = /^[1-9]\d{0,7}$/;
+const MovieId = z.string().regex(MOVIE_ID_PATTERN).transform(Number);
+```
+
+**Partial failures**
+
+- **Lists:** parse as `unknown[]` and run `safeParse` per item. Invalid items are dropped with a `console.warn` that includes the id.
+- **Detail:** the root schema requires only `id` and `title`; if that fails, throw. Each sub-block (`videos`, `credits`, `watch/providers`, `reviews`) is parsed separately and becomes empty on failure.
+
+**`pickTrailer(videos, releaseDate): Trailer | null`**, with `Trailer = { youtubeKey, name }`:
+
+1. Filter: `site === "YouTube"`, non-empty `key`, and `Object.hasOwn(TYPE_RANK, v.type)` (`Trailer`/`Teaser` only). Nothing left → `null`, and the section isn't rendered.
+2. Rank by `official` (true first).
+3. Then by type: Trailer before Teaser.
+4. Then by date relative to release: videos published on or before release come first (closest to release wins), then videos published after (oldest wins). If `releaseDate` is `null`, every video counts as before and the newest wins. An invalid `published_at` goes last.
+5. Tie-break: `key` in alphabetical order (deterministic).
+
+- Language is not a criterion, because `include_video_language=en` already filters it. `size` isn't either, because it doesn't break ties in practice.
+- UI: the button reads "Watch teaser" when a Teaser is picked.
+
+**Alternatives dropped**
+
+- **Casting with `as`:** free, but it lies precisely in TMDB's traps (`""`, `null`, `0`).
+- **Type before official:** let an unofficial "Trailer" from a third-party channel beat an official studio Teaser. Uploaders set the type; `official` is the more reliable signal.
+
+**Known limitations**
+
+- Can't tell an original trailer from a later official re-upload.
+- Release date is compared at day granularity (midnight UTC). A same-day trailer can count as "after". Intentionally ignored: `release_date` has no timezone and is already approximate.
+
+---
+
+## 4. Errors and states
+
+**My rationale**
+
+> Responses are classified before caching: 200 and 404 are cached, while 5xx/429/network errors throw so ISR keeps serving the last good page. Trending with items but none valid means TMDB changed its contract, so it throws instead of caching an empty grid. A truly empty list shows an empty state. Broken image URLs fall back to the same placeholder as a `null` path. The home is prerendered at build, so if TMDB is down the build fails and the previous deploy stays live.
+
+**Choice**
+
+| TMDB response                  | `lib/tmdb` does                              | Result                                                              | Cached? |
+| ------------------------------ | -------------------------------------------- | ------------------------------------------------------------------- | ------- |
+| 200                            | Returns data                                 | Normal page                                                         | Yes     |
+| 404                            | Page calls `notFound()`                      | "Movie not found"                                                   | Yes     |
+| 5xx, 429, network              | Throws                                       | `error.tsx` ("We couldn't load this movie" + Try again → `reset()`) | No      |
+| Trending has items, none valid | Throws (contract changed)                    | ISR keeps the last good home                                        | No      |
+| Trending is truly empty        | Empty state ("No trending movies right now") | —                                                                   | Yes     |
+
+- **A 5xx must never be returned as data,** or ISR would cache a broken page.
+- An id that doesn't match `/^[1-9]\d{0,7}$/` → `notFound()` without calling TMDB.
+- `loading.tsx` with skeletons. Broken image URLs → same placeholder as a `null` path (`onError` in `TmdbImage`).
+
+**Alternatives dropped**
+
+- **Caching an empty grid when every item fails validation:** it would hide a contract change behind "nothing trending" for an hour.
+
+**Known limitations**
+
+- The build depends on TMDB being up (for `/` and `/week`). Accepted: a failed build means the previous deploy stays live, not a broken site.
+- A movie nobody has visited can't be shown while TMDB is down.
+
+---
+
+## 5. Language and region
+
+**My rationale**
+
+> UI and TMDB data are en-US; empty overviews fall back to "No overview available." Watch providers for every region come in the cached ISR response (trimmed, normalized if over ~10 KB gzipped). Region is read after hydration from a saved choice or the browser locale's region, falling back to US when absent, with a manual selector, so pages stay static. Accepted limit: non-US visitors briefly see US providers.
+
+_(This describes the full design. Only the US-only part is shipped; the rest is the **Next step** below.)_
+
+**Choice**
+
+- UI in English, TMDB data in `en-US` (best TMDB coverage, US audience and reviewer).
+- **Shipped:** "Where to watch" for **US only**. The page passes only `results.US`, with JustWatch attribution.
+
+**Next step: region selector (designed, not shipped)**
+
+- `watch/providers` returns **every** region (`results.US`, `results.AR`, …) in the response that's already cached, so choosing a region needs no extra request and no `headers()`.
+- Server renders US. After hydration, in a `useEffect` (avoids a hydration mismatch), use `localStorage` if set, else `new Intl.Locale(navigator.language).region`, else US. Don't infer a country from a bare language like `"es"`.
+- Manual selector "Showing providers for: United States ▾", saved to `localStorage` (try/catch). No data → "Not available to stream in {country}".
+- Payload: measure with Fight Club (`Buffer.byteLength` of the trimmed object + RSC transfer size in DevTools). Under ~10 KB gzipped → send as is. Over → normalize: a provider dictionary by `provider_id`, plus arrays of ids per region.
+
+**Alternatives dropped**
+
+- **Spanish UI / `es-AR` data:** noise for a US reviewer, and patchy TMDB coverage (empty overviews, untranslated titles).
+- **Region in the URL (`/movie/550/ar`):** multiplies cache entries per region for something the client can resolve with data it already has.
+
+**Known limitations**
+
+- (With the selector) non-US visitors briefly see US providers.
+
+---
+
+## 6. Stack
+
+**My rationale**
+
+> Tailwind only: the shipped scope has no component that justifies shadcn (it comes in with the region selector). Images use `next/image` through a client `TmdbImage` component whose loader maps widths to TMDB's pre-sized CDN images (`w185`–`original`). That keeps lazy loading, `srcset` and no layout shift, without spending Vercel's optimization quota. The YouTube thumbnail uses `unoptimized`.
+
+**Choice:** Tailwind only, no shadcn. `next/image` through a client `TmdbImage` component with a per-component loader.
+
+**Implementation notes**
+
+- `TmdbImage` is `"use client"` and wraps `<Image loader={tmdbLoader}>` plus the `onError` placeholder. Use it for posters, backdrops and cast photos. A function `loader` can't be passed from a Server Component.
+- Don't use a global `images.loaderFile`: it would route the YouTube thumbnail through the TMDB loader.
+- Trailer: thumbnail `https://img.youtube.com/vi/{key}/hqdefault.jpg` with `<Image unoptimized>` and a play button. The iframe (`youtube-nocookie.com/embed/{key}`) loads only on click.
+
+**Alternatives dropped**
+
+- **shadcn/Radix:** adds `components/ui`, `cn()` and dependencies with nothing using them in the shipped scope.
+- **Default Vercel image optimization + `remotePatterns`:** reprocesses images TMDB already serves pre-sized and spends quota.
+
+---
+
+## 7. Scope and build order
+
+**Original rationale** _(superseded: reviews and search are now in scope, see the revised order below)_
+
+> Built in deployable vertical slices: trending home → detail with trailer → pickTrailer tests → US watch providers → /week → polish. Search, region selector and rate limiting are designed here but deferred to Next steps; search is cut on purpose because it carries the most UI states and isn't in the brief.
+
+**Revised after review** _(translated from my Spanish)_
+
+> With AI writing the code, generating it is fast. The time goes into reviewing it, iterating the design and verifying that what we designed works.
+
+> Polish doesn't stay at the end. It's the part where AI contributes least (it drifts toward the generic card grid) and the part Ordinal looks at first, so that's where I invest my time. The grid and the detail are generated with the design thought through from the start, and design iteration comes right after the detail (block 3), before any extra feature.
+
+| #   | Block                                                                                                    | Checkpoint                                                                                                                  |
+| --- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 0   | Setup, CI (`tsc` + lint) and empty deploy to Vercel                                                      | Live link from the start; every later commit validated                                                                      |
+| 1   | Home with trending                                                                                       | **CP1:** trending live                                                                                                      |
+| 2   | Detail with trailer                                                                                      | **CP2:** explicit brief covered                                                                                             |
+| 3   | Design iteration                                                                                         | "Nicely"                                                                                                                    |
+| 4   | `pickTrailer` + `classifyResponse` tests, added to CI                                                    | Riskiest rules tested                                                                                                       |
+| 5   | `/week`                                                                                                  |                                                                                                                             |
+| 6   | Where to watch (US)                                                                                      | US providers with visible JustWatch attribution; a movie with no US providers shows the empty message, not a broken section |
+| 6b  | Reviews                                                                                                  |                                                                                                                             |
+| 6c  | Search                                                                                                   |                                                                                                                             |
+| 7   | Verification: static routes in the build, 5xx not cached, `/movie/0550` → 404, build fails without token | A step, not a commit: fixes go in separate `fix:` commits                                                                   |
+| 8   | README and DESIGN.md                                                                                     |                                                                                                                             |
+
+**6b Reviews:** add `reviews` to `append_to_response`; 2–3 truncated, "Read more" → review `url`, empty state, `author_details.rating` can be `null`.
+
+**6c Search** at `/search?q=`: dynamic route, URL state, debounced `router.replace` inside `useTransition`, `<Suspense key={q}>`, `no-store`, validated `q`.
+
+**Next steps (README)** — out of scope by design:
+
+- Region selector and provider payload normalization (§5).
+- Per-IP rate limiting (§1).
+- Metrics (Vercel Analytics / Speed Insights).
+- tRPC, once the client needs to read or mutate data (§1).
+- Postgres, with user data (e.g. a watchlist synced across devices).
+
+---
+
+## 8. Production basics
+
+**My rationale**
+
+> CI runs `tsc --noEmit`, lint and tests on every push. _(Revised, translated:)_ tsc and lint from the first commit, so every following commit is validated; tests are added in block 4. The TMDB v4 read token is sent as a Bearer header (never in URLs) from `TMDB_READ_TOKEN`; `.env.example` documents it. A zod check at module load fails `next build`/`next dev` with a clear message if the token is missing.
+
+**Checklist**
+
+- [ ] `lib/tmdb/env.ts`: zod check → `"Missing TMDB_READ_TOKEN — copy .env.example to .env.local"`
+- [ ] `.env.example` with an empty variable + comment on where to get it (TMDB → Settings → API); `.env.local` git-ignored
+- [ ] Token set in Vercel env vars
+- [ ] GitHub Action: `tsc --noEmit` and lint from block 0; tests added in block 4
+- [ ] `pickTrailer` tests: official Teaser beats unofficial Trailer; Trailer beats Teaser among official videos; pre-release closest wins; `releaseDate: null` → newest; no candidates → `null`
+- [ ] `classifyResponse` tests (pure function, no `server-only`, no token): 200 → data; 404 → not found; 500, 429 and network error → throws
+- [ ] Accessibility: `alt` on images, keyboard-navigable cards, visible focus
+- [ ] `next build` shows `/` and `/week` as static (○)
+- [ ] README: setup, decisions summary, link to DESIGN.md and DECISIONS.md, real time spent, pinned Next.js version and why, next steps
+- [ ] README production-basics table: Dockerfile n/a (Vercel builds from the repo); `/v1` API n/a (no public API of our own); readiness check replaced by the build (missing token or TMDB down → `next build` fails, previous deploy stays live); metrics → Next steps (Vercel Analytics / Speed Insights)
+- [ ] README line: "No database: all data is read-only from TMDB. Postgres would come in with user data (e.g. a watchlist synced across devices)."
+- [ ] Add `francistogram` to the repo, send the live URL

@@ -1,0 +1,153 @@
+# DECISIONS.md
+
+Decision log. Each entry has the decision, my rationale and an honest **origin**:
+
+- **Candidate** — my design, written before or without AI input.
+- **Candidate, prompted by AI** — the AI (Claude Code) raised a risk or question; the decision and reasoning are mine.
+- **AI-proposed, candidate approved** — the AI suggested it; I reviewed and accepted it.
+
+Rationale written in Spanish is translated literally and marked _(translated)_.
+
+The base design lives in [DESIGN.md](./DESIGN.md) (all **Candidate**). This file records decisions made after the brief was written.
+
+---
+
+## D1. Architecture, rendering, data contract, errors, stack (DESIGN.md §1–§6)
+
+**Origin:** Candidate. See DESIGN.md for rationale, alternatives and limitations.
+
+---
+
+## D2. Build order (supersedes the order in DESIGN.md §7)
+
+**Origin:** Candidate, prompted by AI (the AI flagged scope vs. the challenge's suggested 1–2 h).
+
+**Rationale** _(translated)_
+
+> With AI writing the code, generating it is fast. The time goes into reviewing it, iterating the design and verifying that what we designed works.
+
+| Block | Content                                                                                                  |
+| ----- | -------------------------------------------------------------------------------------------------------- |
+| 0     | Setup, CI (`tsc` + lint) and empty deploy to Vercel                                                      |
+| 1     | Home with trending                                                                                       |
+| 2     | Detail with trailer                                                                                      |
+| 3     | Design iteration                                                                                         |
+| 4     | `pickTrailer` + `classifyResponse` tests (added to CI)                                                   |
+| 5     | `/week`                                                                                                  |
+| 6     | Where to watch (US)                                                                                      |
+| 6b    | Reviews                                                                                                  |
+| 6c    | Search                                                                                                   |
+| 7     | Verification: static routes in the build, 5xx not cached, `/movie/0550` → 404, build fails without token |
+| 8     | README and DESIGN.md                                                                                     |
+
+- No time limits per block. Reviews and search are in scope, in that order, after block 6. What stays in Next steps (region selector, rate limiting, metrics, tRPC, Postgres) is there by scope.
+- CI in block 0 _(translated)_: "tsc and lint from the first commit, so every following commit is validated. Tests are added in block 4."
+- Verification (block 7) is a step, not a commit. Any fixes it finds go in separate `fix:` commits, so the history shows what verification caught.
+- Block 6 is verified by: US providers shown with visible JustWatch attribution; a movie with no US providers shows the empty message, not a broken section.
+- The README keeps a line with the real time spent.
+
+---
+
+## D3. Polish is not left for the end
+
+**Origin:** Candidate, prompted by AI (the AI flagged that polish was the last block and the first thing Ordinal sees).
+
+**Rationale** _(translated)_
+
+> It's the part where AI contributes least (it drifts toward the generic card grid) and the part Ordinal looks at first, so that's where I invest my time. The grid and the detail are generated with the design thought through from the start, and design iteration comes right after the detail (block 3), before any extra feature.
+
+---
+
+## D4. No Postgres
+
+**Origin:** Candidate, prompted by AI (the AI flagged that the JD lists Postgres).
+
+**Rationale** _(translated)_
+
+> With AI, database code comes out fast, but the cost isn't writing it: it's hosting, migrations and, for a watchlist to make sense, users. All of that adds surface to review and defend in a scope where all data is read-only and comes from TMDB.
+
+**README line:** "No database: all data is read-only from TMDB. Postgres would come in with user data (e.g. a watchlist synced across devices)."
+
+---
+
+## D5. Production basics on Vercel
+
+**Origin:** Candidate, prompted by AI (the AI noted that the default checklist assumes a backend service).
+
+| Item            | Status                                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Dockerfile      | Not applicable. Vercel builds from the repo.                                                                                   |
+| `/v1` API       | Not applicable. There is no public API of our own.                                                                             |
+| Readiness check | Replaced by the build. If the token is missing or TMDB doesn't respond, `next build` fails and the previous deploy stays live. |
+| Metrics         | Next step (Vercel Analytics or Speed Insights).                                                                                |
+| **Applies**     | Live deploy, CI, env validation, server-side token, errors never cached.                                                       |
+
+---
+
+## D6. Structured logging for TMDB errors
+
+**Origin:** Candidate, prompted by AI (the AI asked about observability).
+
+- In the fetch wrapper: `console.error(JSON.stringify({ event: "tmdb_error", status, path, route }))`. Uses the TMDB path, never the token.
+- Dropped list items use the same format, with the item id.
+- `route` is a label passed by the caller (e.g. `getMovie` → `"movie_detail"`). The wrapper can't read the Next route without `headers()`, which would make static routes dynamic. _(AI-proposed, candidate approved.)_
+
+---
+
+## D7. Canonical movie IDs: 404, no redirect
+
+**Origin:** Candidate, prompted by AI (the AI flagged that `z.coerce` accepts `/movie/0550` and `/movie/550.0`, duplicating ISR entries).
+
+- Validate the raw param with `/^[1-9]\d{0,7}$/` before parsing. Anything else → `notFound()` without calling TMDB and without creating a cache entry.
+
+**Rationale** _(translated)_
+
+> No redirect, because every link is generated by the app itself, so nobody reaches /movie/0550 by navigating.
+
+**Amendment: bounded IDs** (Candidate, prompted by AI: the AI flagged that every distinct well-formed ID creates a cached 404 entry)
+
+> _(translated)_ I mitigate and document it. I limit the regex to 8 digits, which leaves ample margin over current TMDB IDs and cuts absurd IDs. What remains (someone walking valid IDs) is the same problem as search's open proxy, and the real fix is the same: per-IP rate limiting, already in Next steps. It goes as a known limitation next to that one.
+
+---
+
+## D8. `pickTrailer` in a pure module
+
+**Origin:** AI-proposed, candidate approved.
+
+- `pickTrailer` lives in a module with no `server-only` import and no env validation, so Vitest can import it. (`server-only` throws outside the React Server environment, and the env check runs at module load.)
+
+---
+
+## D9. Pinned Next.js version
+
+**Origin:** AI-proposed, candidate approved.
+
+- Pin a Next.js version where `export const revalidate` behaves as designed in DESIGN.md §2 (not under Cache Components). The README states which version and why.
+- Decided by verification _(candidate)_: try 16.5 with Cache Components off; if `/` builds as static (○) with a 1 h revalidate, keep 16.5; otherwise use 15.5.29.
+- **Result (block 0):** 16.5.0 kept. `next build` shows `○ /` with `Revalidate 1h`. Re-checked in block 1 once the page actually fetches from TMDB.
+
+---
+
+## D10. `classifyResponse` as a pure, tested function
+
+**Origin:** Candidate, prompted by AI (the AI asked whether the 5xx invariant should be tested or only checked by hand).
+
+**Rationale** _(translated)_
+
+> It's the most important invariant in the design and shouldn't depend on checking it by hand.
+
+- `classifyResponse` is a pure function with no `server-only` and no token. The `server-only` fetch wrapper only calls it.
+- Tests: 200 → data; 404 → not found; 500, 429 and network error → throws.
+
+---
+
+## D11. Repo and deploy
+
+**Origin:** Candidate.
+
+- Private GitHub repo `movie-discovery` on the `solnoguera` account. Named after the product, not the company, so it can go public in a portfolio later.
+- `francistogram` is invited at delivery, together with the email with the URL, so they see the finished version and not work in progress.
+- Vercel: the candidate imports the repo from the Vercel dashboard once. Every push to `main` deploys, branches get previews, and no Vercel credentials are used in the AI session.
+- `TMDB_READ_TOKEN` is set in the Vercel project's env vars before the first deploy; without it the build fails by design.
+- The AI confirms with the candidate before creating the repo and before deploying.
+- The TMDB token is set locally by the candidate in `.env.local`; it never goes through the chat.
