@@ -25,7 +25,7 @@ export function TrailerPlayer({
   const label = trailer.type === "Teaser" ? "Watch teaser" : "Watch trailer";
 
   return (
-    <div className="bg-surface relative aspect-video w-full overflow-hidden rounded-lg">
+    <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-surface">
       {playing ? (
         <iframe
           ref={iframeRef}
@@ -51,7 +51,7 @@ export function TrailerPlayer({
           />
           <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
           <span className="absolute bottom-5 left-5 flex items-center gap-3 text-sm font-medium text-white">
-            <span className="text-bg flex h-12 w-12 items-center justify-center rounded-full bg-white/90 transition-transform duration-300 group-hover:scale-105">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-bg transition-transform duration-300 group-hover:scale-105">
               <svg
                 viewBox="0 0 24 24"
                 className="ml-0.5 h-5 w-5 fill-current"

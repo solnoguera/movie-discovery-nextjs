@@ -23,15 +23,15 @@ export function TrendingHero({
           preload
           className="object-cover object-top"
         />
-        <div className="from-bg via-bg/50 to-bg/10 absolute inset-0 bg-gradient-to-t" />
-        <div className="from-bg/90 via-bg/30 absolute inset-0 bg-gradient-to-r to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/50 to-bg/10" />
+        <div className="absolute inset-0 bg-gradient-to-r from-bg/90 via-bg/30 to-transparent" />
       </div>
 
       <div className="mx-auto w-full max-w-[1400px] px-5 pb-12 sm:px-8 sm:pb-16">
-        <p className="text-accent text-xs font-medium tracking-[0.2em] uppercase">
+        <p className="text-xs font-medium tracking-[0.2em] text-accent uppercase">
           {label}
         </p>
-        <h1 className="font-display mt-3 max-w-3xl text-5xl leading-[0.95] text-zinc-50 sm:text-7xl">
+        <h1 className="mt-3 max-w-3xl font-display text-5xl leading-[0.95] text-zinc-50 sm:text-7xl">
           {movie.title}
         </h1>
         <div className="mt-4 flex items-center gap-3 text-sm text-zinc-300">
@@ -52,7 +52,7 @@ export function TrendingHero({
         </p>
         <Link
           href={`/movie/${movie.id}`}
-          className="text-bg focus-visible:ring-offset-bg mt-7 inline-flex h-11 items-center rounded-full bg-zinc-50 px-6 text-sm font-medium transition-colors outline-none hover:bg-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2"
+          className="mt-7 inline-flex h-11 items-center rounded-full bg-zinc-50 px-6 text-sm font-medium text-bg transition-colors outline-none hover:bg-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
         >
           View details
         </Link>

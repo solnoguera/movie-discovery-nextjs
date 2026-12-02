@@ -19,7 +19,7 @@ export function PosterCard({
       href={`/movie/${movie.id}`}
       className="group block rounded-md outline-none"
     >
-      <div className="bg-surface relative aspect-[2/3] overflow-hidden rounded-md ring-white/40 transition duration-300 ease-out group-hover:scale-[1.03] group-hover:ring-1 group-focus-visible:scale-[1.03] group-focus-visible:ring-2 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
+      <div className="relative aspect-[2/3] overflow-hidden rounded-md bg-surface ring-white/40 transition duration-300 ease-out group-hover:scale-[1.03] group-hover:ring-1 group-focus-visible:scale-[1.03] group-focus-visible:ring-2 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
         {/* Decorative: the heading below names the link. */}
         <TmdbImage
           src={movie.posterUrl}
@@ -35,7 +35,7 @@ export function PosterCard({
         />
         <span
           aria-hidden
-          className="font-display absolute top-1.5 left-2.5 text-3xl leading-none text-white/85 [text-shadow:0_1px_8px_rgb(0_0_0/0.7)]"
+          className="absolute top-1.5 left-2.5 font-display text-3xl leading-none text-white/85 [text-shadow:0_1px_8px_rgb(0_0_0/0.7)]"
         >
           {rank}
         </span>

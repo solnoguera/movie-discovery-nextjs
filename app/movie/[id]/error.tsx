@@ -22,7 +22,7 @@ export default function MovieError({
         <button
           type="button"
           onClick={() => retry()}
-          className="text-bg focus-visible:ring-offset-bg h-11 rounded-full bg-zinc-50 px-6 text-sm font-medium outline-none hover:bg-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2"
+          className="h-11 rounded-full bg-zinc-50 px-6 text-sm font-medium text-bg outline-none hover:bg-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
         >
           Try again
         </button>

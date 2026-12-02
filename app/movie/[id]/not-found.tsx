@@ -9,7 +9,7 @@ export default function MovieNotFound() {
       </p>
       <Link
         href="/"
-        className="text-bg focus-visible:ring-offset-bg mt-8 flex h-11 items-center rounded-full bg-zinc-50 px-6 text-sm font-medium outline-none hover:bg-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2"
+        className="mt-8 flex h-11 items-center rounded-full bg-zinc-50 px-6 text-sm font-medium text-bg outline-none hover:bg-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
       >
         Back to trending
       </Link>

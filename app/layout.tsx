@@ -25,12 +25,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
-      <body className="bg-bg flex min-h-full flex-col font-sans">
+      <body className="flex min-h-full flex-col bg-bg font-sans">
         <header className="absolute inset-x-0 top-0 z-20">
           <div className="mx-auto flex max-w-[1400px] items-center justify-between px-5 py-5 sm:px-8">
             <Link
               href="/"
-              className="font-display rounded text-2xl tracking-tight text-zinc-50 outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              className="rounded font-display text-2xl tracking-tight text-zinc-50 outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
               Movie Discovery
             </Link>

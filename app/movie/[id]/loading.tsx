@@ -10,7 +10,7 @@ export default function MovieLoading() {
       <p role="status" className="sr-only">
         Loading movie…
       </p>
-      <div className="bg-surface h-[42vh] min-h-[300px] sm:h-[56vh] lg:max-h-[620px]" />
+      <div className="h-[42vh] min-h-[300px] bg-surface sm:h-[56vh] lg:max-h-[620px]" />
       <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
         <div className="-mt-32 flex flex-col gap-8 sm:-mt-40 md:flex-row md:items-end md:gap-10">
           <div className="aspect-[2/3] w-40 shrink-0 rounded-lg bg-zinc-800 sm:w-56 lg:w-64" />
