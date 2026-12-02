@@ -4,6 +4,7 @@ import { CastList } from "./CastList";
 import { RatingValue } from "./RatingValue";
 import { TmdbImage } from "./TmdbImage";
 import { TrailerPlayer } from "./TrailerPlayer";
+import { WatchProvidersSection } from "./WatchProvidersSection";
 
 const DETAIL_POSTER_SIZES =
   "(min-width: 1024px) 256px, (min-width: 640px) 224px, 160px";
@@ -163,6 +164,8 @@ export function MovieDetailView({ movie }: { movie: MovieDetail }) {
             </section>
           )}
         </div>
+
+        <WatchProvidersSection providers={movie.watchProviders} />
 
         {movie.cast.length > 0 && (
           <section aria-labelledby="cast-heading" className="mt-16">

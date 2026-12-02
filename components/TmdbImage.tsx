@@ -12,6 +12,7 @@ const loaders: Record<ImageKind, ImageLoader> = {
   poster: ({ src, width }) => tmdbSizedUrl(src, "poster", width),
   backdrop: ({ src, width }) => tmdbSizedUrl(src, "backdrop", width),
   profile: ({ src, width }) => tmdbSizedUrl(src, "profile", width),
+  logo: ({ src, width }) => tmdbSizedUrl(src, "logo", width),
 };
 
 type TmdbImageProps = {

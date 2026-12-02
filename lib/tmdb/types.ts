@@ -33,6 +33,21 @@ export type CastMember = {
   profileUrl: string | null;
 };
 
+export type Provider = {
+  name: string;
+  logoUrl: string | null;
+  displayPriority: number;
+};
+
+/** US only (DESIGN.md §5). null = no US data: "Not available to stream in the US." */
+export type WatchProviders = {
+  /** TMDB's options page for the movie ("See all options"). */
+  link: string | null;
+  stream: Provider[];
+  rent: Provider[];
+  buy: Provider[];
+};
+
 export type MovieDetail = MovieSummary & {
   /** Only set when it differs from `title` (shown as a subtitle). */
   originalTitle: string | null;
@@ -45,4 +60,5 @@ export type MovieDetail = MovieSummary & {
   directors: string[];
   cast: CastMember[];
   trailer: Trailer | null;
+  watchProviders: WatchProviders | null;
 };

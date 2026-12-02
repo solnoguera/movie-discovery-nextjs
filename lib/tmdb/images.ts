@@ -5,13 +5,15 @@
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
 const ORIGINAL_SEGMENT = "/original/";
 
-export type ImageKind = "poster" | "backdrop" | "profile";
+export type ImageKind = "poster" | "backdrop" | "profile" | "logo";
 
 // Widths TMDB serves pre-sized for each image kind.
 const SIZES: Record<ImageKind, readonly number[]> = {
   poster: [92, 154, 185, 342, 500, 780],
   backdrop: [300, 780, 1280],
   profile: [45, 185],
+  // Provider logos render at ~46px: always w92 (sharp up to 2x).
+  logo: [92],
 };
 
 // Backdrops never fall back to `original`: it's often 3840px and several MB,
@@ -21,6 +23,7 @@ const ALLOW_ORIGINAL: Record<ImageKind, boolean> = {
   poster: true,
   backdrop: false,
   profile: true,
+  logo: false,
 };
 
 /** Domain URL for a TMDB path: the original rendition, or null. */

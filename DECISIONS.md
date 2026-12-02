@@ -191,3 +191,19 @@ _(translated)_
   - _How we got here (AI flagged both problems; decisions are the candidate's):_ the first version used `document.referrer` to decide on `router.back()`, but the referrer doesn't change on client-side navigation. The second used an in-app navigation flag + `router.back()`; the reviewer found, and it was reproduced, that direct entry → logo → browser Back → "← Back" left the site. Both mechanisms were dropped for a plain link.
 - **Trailer without JS:** the play control is an `<a href="https://www.youtube.com/watch?v={key}">`; with JS a plain click is intercepted to play inline (youtube-nocookie iframe) and focus moves to the iframe. Modified clicks keep the link.
 - **Verified in block 5:** `/week` → detail → "← Back" → `/week`.
+
+---
+
+## D14. Where to watch (block 6)
+
+**Origin:** Candidate.
+
+_(translated)_
+
+- Only `results.US` reaches the page, trimmed to name, logo and `display_priority`. Verified: none of the 52 providers that only exist in other regions appear in the HTML or its inline RSC payload for Fight Club (81 KB of all-region data on the server, 1.5 KB for US).
+- Three groups with English labels, **Stream** (`flatrate`), **Rent** and **Buy**, each ordered by `display_priority`; empty groups aren't rendered.
+- Logos via `TmdbImage` at `w92`, with the provider name as `alt`.
+- `results.US.link` (TMDB's options page) as "See all options"; "Powered by JustWatch" visible in the section.
+- No US data: "Not available to stream in the US." (verified with _The Man with the Bag_).
+
+**Implementation notes** _(AI, within this spec)_: the mapper is pure (`lib/tmdb/providers.ts`) and tested; a non-https `link` is dropped so it can never become a `javascript:` href; duplicate provider names within a group are deduped.

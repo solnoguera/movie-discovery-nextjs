@@ -76,6 +76,20 @@ describe("parseMovieBody (DESIGN §4): sub-blocks degrade to empty, never silent
     expect(logs()).toContainEqual(expect.objectContaining({ block: "cast" }));
   });
 
+  it("absent sub-blocks degrade to empty without failing the detail", () => {
+    const body: Record<string, unknown> = detailBody();
+    for (const key of ["videos", "credits", "genres", "watch/providers"])
+      delete body[key];
+    const movie = parseMovieBody(body, ctx);
+    expect(movie).toMatchObject({
+      trailer: null,
+      cast: [],
+      directors: [],
+      genres: [],
+      watchProviders: null,
+    });
+  });
+
   it("one invalid genre doesn't wipe the others", () => {
     const movie = parseMovieBody(
       detailBody({

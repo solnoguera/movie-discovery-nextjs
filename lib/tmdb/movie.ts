@@ -15,6 +15,7 @@ import {
   VideoSchema,
   type RawVideo,
 } from "./schemas";
+import { parseUsProviders } from "./providers";
 import { pickTrailer } from "./trailer";
 import type { CastMember, MovieDetail } from "./types";
 
@@ -67,6 +68,9 @@ export function parseMovieBody(body: unknown, ctx: LogContext): MovieDetail {
     directors,
     cast,
     trailer: pickTrailer(videos, releaseDate),
+    watchProviders: parseUsProviders(raw["watch/providers"], () =>
+      warn("watch/providers"),
+    ),
   };
 }
 

@@ -46,10 +46,13 @@ export const MovieDetailRootSchema = z.object({
   original_language: z.string().nullish().catch(null),
   // Validated in movie.ts: one bad genre shouldn't hide the rest, and a
   // non-array block is logged like the other sub-blocks.
-  genres: z.unknown(),
-  // append_to_response sub-blocks: validated separately in movie.ts.
-  videos: z.unknown(),
-  credits: z.unknown(),
+  genres: z.unknown().optional(),
+  // append_to_response sub-blocks: validated separately in movie.ts. Optional:
+  // in zod 4 a bare z.unknown() key is required, and a missing block must
+  // degrade to empty, not fail the whole detail.
+  videos: z.unknown().optional(),
+  credits: z.unknown().optional(),
+  "watch/providers": z.unknown().optional(),
 });
 
 /** Sub-blocks: each parsed separately; an invalid envelope becomes empty,
@@ -85,6 +88,25 @@ export const CrewMemberSchema = z.object({
   id: z.number().int().positive(),
   name: z.string().trim().min(1),
   job: z.string().nullish().catch(null),
+});
+
+/** watch/providers: only results.US is read; other regions are never parsed
+ *  or passed on (DESIGN.md §5, shipped scope). */
+export const WatchProvidersEnvelopeSchema = z.object({
+  results: z.object({ US: z.unknown().optional() }),
+});
+
+export const UsWatchProvidersSchema = z.object({
+  link: z.string().nullish().catch(null),
+  flatrate: z.array(z.unknown()).nullish().catch(null),
+  rent: z.array(z.unknown()).nullish().catch(null),
+  buy: z.array(z.unknown()).nullish().catch(null),
+});
+
+export const ProviderSchema = z.object({
+  provider_name: z.string().trim().min(1),
+  logo_path: z.string().nullish().catch(null),
+  display_priority: z.number().catch(Number.MAX_SAFE_INTEGER),
 });
 
 export type RawVideo = z.infer<typeof VideoSchema>;
