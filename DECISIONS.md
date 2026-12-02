@@ -44,7 +44,6 @@ The base design lives in [DESIGN.md](./DESIGN.md): the original brief is **Candi
 - CI in block 0 _(translated)_: "tsc and lint from the first commit, so every following commit is validated. Tests are added in block 4."
 - Verification (block 7) is a step, not a commit. Any fixes it finds go in separate `fix:` commits, so the history shows what verification caught.
 - Block 6 is verified by: US providers shown with visible JustWatch attribution; a movie with no US providers shows the empty message, not a broken section.
-- The README keeps a line with the real time spent.
 
 ---
 
@@ -270,7 +269,6 @@ _(translated)_ Add recommended movies: `recommendations` in `append_to_response`
 
 _(translated)_
 
-- Time spent: reported separately, when the brief was covered and what was added after by choice (the author fills in the numbers).
 - Labels: "Candidate" only for the original brief; the rest of DESIGN.md is marked "revised during build (AI-drafted, candidate-approved)". `AGENTS.md` (Next.js agent boilerplate) removed; `.claude/agents/reviewer.md` kept with a neutral description and mentioned in the README as part of the workflow. Commit history untouched.
 - README: one page, no internal labels, the not-applicable checklist rows in one line; the key decisions are written by the author.
 - `prefetch={false}` only on search results: measured, each search prefetched (and rendered, calling TMDB for) the visible results' detail pages; now 0.

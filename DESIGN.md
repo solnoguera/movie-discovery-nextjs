@@ -327,7 +327,7 @@ _[revised during build · AI-drafted, candidate-approved]_ Checklist items after
 - [x] `classifyResponse` tests (pure function, no `server-only`, no token): 200 → data; 404 → not found; 500, 429 and network error → throws
 - [x] Accessibility: `alt` on images, keyboard-navigable cards, visible focus
 - [x] `next build` shows `/` and `/week` as static (○)
-- [ ] README: setup, decisions summary, link to DESIGN.md and DECISIONS.md, real time spent, pinned Next.js version and why, next steps _(all done except the real time spent, filled in by the author)_
+- [x] README: setup, decisions summary, link to DESIGN.md and DECISIONS.md, pinned Next.js version and why, next steps
 - [x] README production-basics table: Dockerfile n/a (Vercel builds from the repo); `/v1` API n/a (no public API of our own); readiness check replaced by the build (missing token or TMDB down → `next build` fails, previous deploy stays live); metrics → Next steps (Vercel Analytics / Speed Insights)
 - [x] README line: "No database: all data is read-only from TMDB. Postgres would come in with user data (e.g. a watchlist synced across devices)."
 - [ ] Add `francistogram` to the repo, send the live URL _(at delivery)_
