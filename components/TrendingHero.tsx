@@ -3,7 +3,7 @@ import type { MovieSummary } from "@/lib/tmdb/types";
 import { RatingValue } from "./RatingValue";
 import { TmdbImage } from "./TmdbImage";
 
-/** #1 of the day: full-bleed backdrop fading into the page. No trailer here,
+/** #1 of the period (day or week): full-bleed backdrop fading into the page. No trailer here,
  *  to avoid an extra request per movie on the home (D12). */
 export function TrendingHero({
   movie,
@@ -52,7 +52,7 @@ export function TrendingHero({
         </p>
         <Link
           href={`/movie/${movie.id}`}
-          className="mt-7 inline-flex h-11 items-center rounded-full bg-zinc-50 px-6 text-sm font-medium text-bg transition-colors outline-none hover:bg-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+          className="mt-7 inline-flex h-11 items-center rounded-full bg-zinc-50 px-6 text-sm font-medium text-bg outline-hidden transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
         >
           View details
         </Link>

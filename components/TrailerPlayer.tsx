@@ -56,7 +56,7 @@ export function TrailerPlayer({
           href={`https://www.youtube.com/watch?v=${key}`}
           aria-label={`${label}: ${movieTitle}`}
           onClick={onClick}
-          className="group absolute inset-0 block h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-inset"
+          className="group absolute inset-0 block h-full w-full outline-hidden focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-inset"
         >
           <Image
             src={`https://img.youtube.com/vi/${key}/hqdefault.jpg`}

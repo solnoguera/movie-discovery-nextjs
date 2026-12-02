@@ -4,7 +4,7 @@ import { PosterCard } from "./PosterCard";
 import { RecordTrendingPath } from "./RecordTrendingPath";
 import { TrendingHero } from "./TrendingHero";
 
-/** Hero (#1) + poster grid (#2–#20). Shared by `/` and, later, `/week`. */
+/** Hero (#1) + poster grid (#2–#20). Shared by `/` and `/week`. */
 export function TrendingView({
   movies,
   heroLabel,
@@ -31,9 +31,12 @@ export function TrendingView({
       <TrendingHero movie={hero} label={heroLabel} />
       {rest.length > 0 && (
         <section
-          aria-label="More trending movies"
+          aria-labelledby="more-trending"
           className="mx-auto max-w-[1400px] px-5 pt-4 pb-8 sm:px-8"
         >
+          <h2 id="more-trending" className="sr-only">
+            More trending {path === "/week" ? "this week" : "today"}
+          </h2>
           <ol
             start={2}
             className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"

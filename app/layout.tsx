@@ -28,10 +28,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col bg-bg font-sans">
         <header className="absolute inset-x-0 top-0 z-20">
-          <div className="mx-auto flex max-w-[1400px] items-center justify-between px-5 py-5 sm:px-8">
+          <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-3 px-5 py-5 sm:px-8">
             <Link
               href="/"
-              className="rounded font-display text-2xl tracking-tight text-zinc-50 outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              className="rounded font-display text-xl tracking-tight whitespace-nowrap text-zinc-50 outline-hidden focus-visible:ring-2 focus-visible:ring-white/60 sm:text-2xl"
             >
               Movie Discovery
             </Link>

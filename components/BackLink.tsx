@@ -24,7 +24,7 @@ export function BackLink({ className = "" }: { className?: string }) {
     <Link
       href={href}
       aria-label="Back to trending"
-      className={`inline-flex h-9 items-center gap-1.5 rounded-full bg-black/45 px-3.5 text-sm font-medium text-zinc-100 ring-1 ring-white/10 backdrop-blur-md transition-colors outline-none hover:bg-black/65 focus-visible:ring-2 focus-visible:ring-white/60 ${className}`}
+      className={`inline-flex h-9 items-center gap-1.5 rounded-full bg-black/45 px-3.5 text-sm font-medium text-zinc-100 ring-1 ring-white/10 outline-hidden backdrop-blur-md transition-colors hover:bg-black/65 focus-visible:ring-2 focus-visible:ring-white/60 ${className}`}
     >
       <span aria-hidden>←</span> Back
     </Link>

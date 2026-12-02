@@ -2,10 +2,10 @@
 
 // Today / This week segmented control (D12). Two real links, so it works
 // without JS; usePathname is resolved at prerender time, so aria-current and
-// the active style are in the static HTML. Hidden outside the trending pages.
+// the active style are in the static HTML. Shown only on / and /week.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { TrendingPath } from "@/lib/navigation";
+import { activeTrendingPath, type TrendingPath } from "@/lib/navigation";
 
 const TABS: { href: TrendingPath; label: string }[] = [
   { href: "/", label: "Today" },
@@ -13,23 +13,24 @@ const TABS: { href: TrendingPath; label: string }[] = [
 ];
 
 export function TrendingTabs() {
-  const pathname = usePathname();
-  if (!TABS.some((tab) => tab.href === pathname)) return null;
+  const active = activeTrendingPath(usePathname());
+  if (!active) return null;
 
   return (
-    <nav aria-label="Trending period">
-      <ul className="flex rounded-full bg-black/45 p-1 ring-1 ring-white/10 backdrop-blur-md">
+    <nav aria-label="Trending period" className="shrink-0">
+      {/* bg-black/65 keeps the inactive label ≥ 4.5:1 even over a bright backdrop. */}
+      <ul className="flex rounded-full bg-black/65 p-1 ring-1 ring-white/10 backdrop-blur-md">
         {TABS.map((tab) => {
-          const active = tab.href === pathname;
+          const current = tab.href === active;
           return (
             <li key={tab.href}>
               <Link
                 href={tab.href}
-                aria-current={active ? "page" : undefined}
-                className={`block rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
-                  active
-                    ? "bg-accent text-bg"
-                    : "text-zinc-300 hover:text-white"
+                aria-current={current ? "page" : undefined}
+                className={`block rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-white/70 ${
+                  current
+                    ? "bg-accent text-bg forced-colors:underline forced-colors:underline-offset-4"
+                    : "text-zinc-100 hover:text-white"
                 }`}
               >
                 {tab.label}

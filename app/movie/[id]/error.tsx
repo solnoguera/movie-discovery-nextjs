@@ -22,13 +22,13 @@ export default function MovieError({
         <button
           type="button"
           onClick={() => retry()}
-          className="h-11 rounded-full bg-zinc-50 px-6 text-sm font-medium text-bg outline-none hover:bg-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+          className="h-11 rounded-full bg-zinc-50 px-6 text-sm font-medium text-bg outline-hidden hover:bg-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
         >
           Try again
         </button>
         <Link
           href="/"
-          className="flex h-11 items-center rounded-full px-6 text-sm font-medium text-zinc-300 ring-1 ring-white/15 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
+          className="flex h-11 items-center rounded-full px-6 text-sm font-medium text-zinc-300 ring-1 ring-white/15 outline-hidden hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
         >
           Back to trending
         </Link>

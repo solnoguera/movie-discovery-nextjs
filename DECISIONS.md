@@ -175,7 +175,7 @@ _(translated)_
 
 - Instrument Serif picked over Fraunces (first named; single 400 weight suits a display face). Swappable in one line.
 - A short top gradient on each poster keeps the rank and rating legible on light posters.
-- The Today / This week toggle (block 5) is two `<Link>`s with `aria-current="page"` on the active one (amber, the accent for active states); it works without JS and is hidden on the detail page, where "← Back" covers navigation.
+- The Today / This week toggle (block 5) is two `<Link>`s with `aria-current="page"` on the active one (amber, the accent for active states); it works without JS and is shown only on `/` and `/week` (on the detail, "← Back" covers navigation).
 
 ---
 

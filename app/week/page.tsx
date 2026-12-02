@@ -7,7 +7,10 @@ import { getTrending } from "@/lib/tmdb";
 // static.
 export const revalidate = 3600;
 
-export const metadata: Metadata = { title: "Trending this week" };
+export const metadata: Metadata = {
+  title: "Trending this week",
+  description: "The movies everyone is watching this week, powered by TMDB.",
+};
 
 export default async function Week() {
   const movies = await getTrending("week");
