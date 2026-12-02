@@ -89,17 +89,19 @@ export function generateStaticParams() {
 
 **Rule:** Only modules that touch the token or env are server-only (`client.ts`, `index.ts`, `env.ts`); parsing, classification, mappers and image URLs are pure modules, testable in isolation and safe to import from the client.
 
-| Module        | Contents                                                                                        | Kind          | Imported by                   |
-| ------------- | ----------------------------------------------------------------------------------------------- | ------------- | ----------------------------- |
-| `env.ts`      | zod check of `TMDB_READ_TOKEN` at module load                                                   | `server-only` | `client.ts`                   |
-| `client.ts`   | fetch wrapper: Bearer token, timeout, structured error log                                      | `server-only` | `index.ts`                    |
-| `index.ts`    | Public functions with validated input: `getTrending(window)`, `getMovie(id)`, `searchMovies(q)` | `server-only` | Pages                         |
-| `classify.ts` | `classifyResponse`: 2xx / 404 / throw                                                           | Pure          | `client.ts`, tests            |
-| `schemas.ts`  | zod schemas for raw TMDB responses, only the fields used                                        | Pure          | parsers                       |
-| `trending.ts` | `parseTrendingBody`: per-item validation, drop + log, "none valid → throw"                      | Pure          | `index.ts`, tests             |
-| `mappers.ts`  | Raw → domain (`MovieSummary`, `MovieDetail`, `Trailer`)                                         | Pure          | parsers, tests                |
-| `images.ts`   | TMDB image URLs and width → rendition mapping                                                   | Pure          | mappers, `TmdbImage` (client) |
-| `types.ts`    | Domain types                                                                                    | Pure (types)  | everywhere                    |
+| Module        | Contents                                                                                                        | Kind          | Imported by                   |
+| ------------- | --------------------------------------------------------------------------------------------------------------- | ------------- | ----------------------------- |
+| `env.ts`      | zod check of `TMDB_READ_TOKEN` at module load                                                                   | `server-only` | `client.ts`                   |
+| `client.ts`   | fetch wrapper: Bearer token, timeout, structured error log                                                      | `server-only` | `index.ts`                    |
+| `index.ts`    | Public functions with validated input: `getTrending(window)`, `getMovie(id)`, `searchMovies(q)`                 | `server-only` | Pages                         |
+| `classify.ts` | `classifyResponse`: 2xx / 404 / throw                                                                           | Pure          | `client.ts`, tests            |
+| `schemas.ts`  | zod schemas for raw TMDB responses, only the fields used                                                        | Pure          | parsers                       |
+| `trending.ts` | `parseTrendingBody`: per-item validation, drop + log, "none valid → throw"                                      | Pure          | `index.ts`, tests             |
+| `movie.ts`    | `parseMovieBody`: root id/title required; videos, credits, genres degrade to empty (logged when all items fail) | Pure          | `index.ts`, tests             |
+| `mappers.ts`  | Shared field rules: dates, year, rating, list item → `MovieSummary`                                             | Pure          | parsers, tests                |
+| `trailer.ts`  | `pickTrailer` (rules below)                                                                                     | Pure          | `movie.ts`, tests             |
+| `images.ts`   | TMDB image URLs and width → rendition mapping                                                                   | Pure          | mappers, `TmdbImage` (client) |
+| `types.ts`    | Domain types                                                                                                    | Pure (types)  | everywhere                    |
 
 Components only know domain types. They never see `poster_path`; the image base URL lives in `images.ts`, used only by the mappers and the `TmdbImage` loader.
 
@@ -127,7 +129,7 @@ const MovieId = z.string().regex(MOVIE_ID_PATTERN).transform(Number);
 - **Lists:** parse as `unknown[]` and run `safeParse` per item. Invalid items are dropped with a `console.warn` that includes the id.
 - **Detail:** the root schema requires only `id` and `title`; if that fails, throw. Each sub-block (`videos`, `credits`, `watch/providers`, `reviews`) is parsed separately and becomes empty on failure.
 
-**`pickTrailer(videos, releaseDate): Trailer | null`**, with `Trailer = { youtubeKey, name }`:
+**`pickTrailer(videos, releaseDate): Trailer | null`**, with `Trailer = { youtubeKey, name, type }` (`type` drives the "Watch teaser" label):
 
 1. Filter: `site === "YouTube"`, non-empty `key`, and `Object.hasOwn(TYPE_RANK, v.type)` (`Trailer`/`Teaser` only). Nothing left → `null`, and the section isn't rendered.
 2. Rank by `official` (true first).

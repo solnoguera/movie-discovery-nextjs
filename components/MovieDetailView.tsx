@@ -52,7 +52,10 @@ export function MovieDetailView({ movie }: { movie: MovieDetail }) {
               {movie.title}
             </h1>
             {movie.originalTitle && (
-              <p className="mt-2 text-sm text-zinc-400 italic">
+              <p
+                lang={movie.originalLanguage ?? undefined}
+                className="mt-2 text-sm text-zinc-400 italic"
+              >
                 {movie.originalTitle}
               </p>
             )}

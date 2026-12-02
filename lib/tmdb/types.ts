@@ -36,6 +36,8 @@ export type CastMember = {
 export type MovieDetail = MovieSummary & {
   /** Only set when it differs from `title` (shown as a subtitle). */
   originalTitle: string | null;
+  /** ISO 639-1, for the `lang` attribute on the original title. */
+  originalLanguage: string | null;
   tagline: string | null;
   /** 0 / null → null (hidden). */
   runtimeMinutes: number | null;

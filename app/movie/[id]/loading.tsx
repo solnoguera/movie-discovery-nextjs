@@ -7,6 +7,9 @@ export default function MovieLoading() {
       aria-label="Loading movie"
       className="animate-pulse motion-reduce:animate-none"
     >
+      <p role="status" className="sr-only">
+        Loading movie…
+      </p>
       <div className="bg-surface h-[42vh] min-h-[300px] sm:h-[56vh] lg:max-h-[620px]" />
       <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
         <div className="-mt-32 flex flex-col gap-8 sm:-mt-40 md:flex-row md:items-end md:gap-10">

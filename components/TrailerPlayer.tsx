@@ -3,7 +3,7 @@
 // Thumbnail first, iframe only on click (DESIGN.md §6): no YouTube JS or
 // cookies until the visitor asks for the video.
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Trailer } from "@/lib/tmdb/types";
 
 export function TrailerPlayer({
@@ -14,6 +14,13 @@ export function TrailerPlayer({
   movieTitle: string;
 }) {
   const [playing, setPlaying] = useState(false);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  // The button that had focus unmounts when the iframe replaces it: move focus
+  // to the player so keyboard users can pause it without tabbing from the top.
+  useEffect(() => {
+    if (playing) iframeRef.current?.focus();
+  }, [playing]);
   const key = encodeURIComponent(trailer.youtubeKey);
   const label = trailer.type === "Teaser" ? "Watch teaser" : "Watch trailer";
 
@@ -21,6 +28,7 @@ export function TrailerPlayer({
     <div className="bg-surface relative aspect-video w-full overflow-hidden rounded-lg">
       {playing ? (
         <iframe
+          ref={iframeRef}
           src={`https://www.youtube-nocookie.com/embed/${key}?autoplay=1&rel=0`}
           title={`${movieTitle}: ${trailer.name || trailer.type}`}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"

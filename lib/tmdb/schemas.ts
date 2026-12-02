@@ -22,7 +22,7 @@ export type RawMovieListItem = z.infer<typeof MovieListItemSchema>;
 
 /** D7: regex on the raw param first (canonical: no leading zeros, no decimals,
  *  ≤ 8 digits), then conversion to number. Anything else is a 404 without
- *  calling TMDB or creating a cache entry. */
+ *  calling TMDB. (The 404 itself is still cached per path by ISR: see D7.) */
 export const MOVIE_ID_PATTERN = /^[1-9]\d{0,7}$/;
 export const MovieIdSchema = z
   .string()
@@ -43,10 +43,9 @@ export const MovieDetailRootSchema = z.object({
   runtime: z.number().nullish().catch(null),
   vote_average: z.number().nullish().catch(null),
   vote_count: z.number().int().nonnegative().nullish().catch(null),
-  genres: z
-    .array(z.object({ id: z.number(), name: z.string().min(1) }))
-    .nullish()
-    .catch(null),
+  original_language: z.string().nullish().catch(null),
+  // Items validated one by one in movie.ts: one bad genre shouldn't hide the rest.
+  genres: z.array(z.unknown()).nullish().catch(null),
   // append_to_response sub-blocks: validated separately in movie.ts.
   videos: z.unknown(),
   credits: z.unknown(),
@@ -70,6 +69,8 @@ export const VideoSchema = z.object({
   official: z.boolean().catch(false),
   published_at: z.string().nullish().catch(null),
 });
+
+export const GenreSchema = z.object({ name: z.string().trim().min(1) });
 
 export const CastMemberSchema = z.object({
   id: z.number().int().positive(),
