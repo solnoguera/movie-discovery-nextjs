@@ -1,0 +1,61 @@
+"use client";
+
+// Thumbnail first, iframe only on click (DESIGN.md §6): no YouTube JS or
+// cookies until the visitor asks for the video.
+import Image from "next/image";
+import { useState } from "react";
+import type { Trailer } from "@/lib/tmdb/types";
+
+export function TrailerPlayer({
+  trailer,
+  movieTitle,
+}: {
+  trailer: Trailer;
+  movieTitle: string;
+}) {
+  const [playing, setPlaying] = useState(false);
+  const key = encodeURIComponent(trailer.youtubeKey);
+  const label = trailer.type === "Teaser" ? "Watch teaser" : "Watch trailer";
+
+  return (
+    <div className="bg-surface relative aspect-video w-full overflow-hidden rounded-lg">
+      {playing ? (
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${key}?autoplay=1&rel=0`}
+          title={`${movieTitle}: ${trailer.name || trailer.type}`}
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+          className="absolute inset-0 h-full w-full"
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setPlaying(true)}
+          className="group absolute inset-0 h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-inset"
+        >
+          <Image
+            src={`https://img.youtube.com/vi/${key}/hqdefault.jpg`}
+            alt=""
+            fill
+            unoptimized
+            sizes="(min-width: 1024px) 720px, 100vw"
+            className="object-cover opacity-80 transition-opacity duration-300 group-hover:opacity-100"
+          />
+          <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+          <span className="absolute bottom-5 left-5 flex items-center gap-3 text-sm font-medium text-white">
+            <span className="text-bg flex h-12 w-12 items-center justify-center rounded-full bg-white/90 transition-transform duration-300 group-hover:scale-105">
+              <svg
+                viewBox="0 0 24 24"
+                className="ml-0.5 h-5 w-5 fill-current"
+                aria-hidden
+              >
+                <path d="M8 5.5v13l11-6.5-11-6.5z" />
+              </svg>
+            </span>
+            {label}
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}

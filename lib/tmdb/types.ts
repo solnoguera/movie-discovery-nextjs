@@ -16,3 +16,31 @@ export type MovieSummary = {
 };
 
 export type TrendingWindow = "day" | "week";
+
+export type TrailerType = "Trailer" | "Teaser";
+
+export type Trailer = {
+  youtubeKey: string;
+  name: string;
+  /** Drives the button label: "Watch teaser" when a Teaser is picked. */
+  type: TrailerType;
+};
+
+export type CastMember = {
+  id: number;
+  name: string;
+  character: string | null;
+  profileUrl: string | null;
+};
+
+export type MovieDetail = MovieSummary & {
+  /** Only set when it differs from `title` (shown as a subtitle). */
+  originalTitle: string | null;
+  tagline: string | null;
+  /** 0 / null → null (hidden). */
+  runtimeMinutes: number | null;
+  genres: string[];
+  directors: string[];
+  cast: CastMember[];
+  trailer: Trailer | null;
+};

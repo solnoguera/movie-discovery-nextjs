@@ -158,13 +158,13 @@ const MovieId = z.string().regex(MOVIE_ID_PATTERN).transform(Number);
 
 **Choice**
 
-| TMDB response                  | `lib/tmdb` does                              | Result                                                              | Cached? |
-| ------------------------------ | -------------------------------------------- | ------------------------------------------------------------------- | ------- |
-| 200                            | Returns data                                 | Normal page                                                         | Yes     |
-| 404                            | Page calls `notFound()`                      | "Movie not found"                                                   | Yes     |
-| 5xx, 429, network              | Throws                                       | `error.tsx` ("We couldn't load this movie" + Try again → `reset()`) | No      |
-| Trending has items, none valid | Throws (contract changed)                    | ISR keeps the last good home                                        | No      |
-| Trending is truly empty        | Empty state ("No trending movies right now") | —                                                                   | Yes     |
+| TMDB response                  | `lib/tmdb` does                              | Result                                                                                                        | Cached? |
+| ------------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------- |
+| 200                            | Returns data                                 | Normal page                                                                                                   | Yes     |
+| 404                            | Page calls `notFound()`                      | "Movie not found"                                                                                             | Yes     |
+| 5xx, 429, network              | Throws                                       | `error.tsx` ("We couldn't load this movie" + Try again → `retry()`, Next 16.3+ name for re-fetch + re-render) | No      |
+| Trending has items, none valid | Throws (contract changed)                    | ISR keeps the last good home                                                                                  | No      |
+| Trending is truly empty        | Empty state ("No trending movies right now") | —                                                                                                             | Yes     |
 
 - **A 5xx must never be returned as data,** or ISR would cache a broken page.
 - An id that doesn't match `/^[1-9]\d{0,7}$/` → `notFound()` without calling TMDB.
