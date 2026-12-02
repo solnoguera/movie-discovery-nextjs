@@ -1,12 +1,7 @@
 import { initials } from "@/lib/initials";
+import { PROVIDER_GROUPS } from "@/lib/tmdb/providers";
 import type { Provider, WatchProviders } from "@/lib/tmdb/types";
 import { TmdbImage } from "./TmdbImage";
-
-const GROUPS = [
-  { key: "stream", label: "Stream" },
-  { key: "rent", label: "Rent" },
-  { key: "buy", label: "Buy" },
-] as const;
 
 /** "Where to watch", US only (DESIGN.md §5). Empty groups aren't rendered;
  *  no US data → a single empty-state line. JustWatch attribution is required
@@ -36,13 +31,13 @@ export function WatchProvidersSection({
       {providers ? (
         <>
           <dl className="space-y-5">
-            {GROUPS.map(({ key, label }) =>
+            {PROVIDER_GROUPS.map(({ key, label }) =>
               providers[key].length ? (
                 <div
                   key={key}
                   className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-6"
                 >
-                  <dt className="w-16 shrink-0 text-xs font-medium tracking-[0.2em] text-zinc-400 uppercase">
+                  <dt className="w-32 shrink-0 text-xs font-medium tracking-[0.2em] text-zinc-400 uppercase">
                     {label}
                   </dt>
                   <dd>
@@ -63,7 +58,7 @@ export function WatchProvidersSection({
               href={providers.link}
               className="mt-6 inline-flex items-center gap-1 text-sm font-medium text-zinc-200 underline-offset-4 outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-white/60"
             >
-              See all options <span aria-hidden>→</span>
+              See all options on TMDB <span aria-hidden>→</span>
             </a>
           )}
         </>
@@ -78,16 +73,13 @@ export function WatchProvidersSection({
 
 function ProviderLogo({ provider }: { provider: Provider }) {
   return (
-    <div
-      className="relative h-12 w-12 overflow-hidden rounded-xl bg-surface ring-1 ring-white/10"
-      title={provider.name}
-    >
+    <div className="relative h-12 w-12 overflow-hidden rounded-xl bg-surface ring-1 ring-white/10">
       <TmdbImage
         src={provider.logoUrl}
         kind="logo"
         alt={provider.name}
-        sizes="48px"
-        className="object-cover"
+        size={48}
+        className="h-full w-full object-cover"
         fallback={
           <span
             role="img"

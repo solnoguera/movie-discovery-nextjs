@@ -1,4 +1,4 @@
-// Pure: watch/providers → US-only domain object (DESIGN.md §5). Only
+// Pure: watch/providers → US-only domain object (DESIGN.md §5, D14). Only
 // results.US is read; every other region is dropped here, so it never reaches
 // the page or the RSC payload.
 import { tmdbImageUrl } from "./images";
@@ -8,24 +8,51 @@ import {
   WatchProvidersEnvelopeSchema,
 } from "./schemas";
 import type { Provider, WatchProviders } from "./types";
+import { validItems } from "./validate";
 
-/** Valid items, sorted by display_priority, deduped by name. */
-function toProviders(items: readonly unknown[] | null | undefined): Provider[] {
-  const seen = new Set<string>();
-  return (items ?? [])
-    .flatMap((x) => {
-      const r = ProviderSchema.safeParse(x);
-      return r.success ? [r.data] : [];
-    })
-    .sort((a, b) => a.display_priority - b.display_priority)
-    .filter(
-      (p) => !seen.has(p.provider_name) && Boolean(seen.add(p.provider_name)),
-    )
-    .map((p) => ({
+type GroupKey = Exclude<keyof WatchProviders, "link">;
+
+/** Display order: options with no extra payment first (D14). */
+export const PROVIDER_GROUPS: readonly { key: GroupKey; label: string }[] = [
+  { key: "stream", label: "Stream" },
+  { key: "free", label: "Free" },
+  { key: "ads", label: "Free with ads" },
+  { key: "rent", label: "Rent" },
+  { key: "buy", label: "Buy" },
+];
+
+/** TMDB's key for each domain group. */
+const TMDB_KEY: Record<GroupKey, "flatrate" | "free" | "ads" | "rent" | "buy"> =
+  {
+    stream: "flatrate",
+    free: "free",
+    ads: "ads",
+    rent: "rent",
+    buy: "buy",
+  };
+
+/** Absent → []. Not an array, or items present but none valid → [] + onInvalid.
+ *  Valid items are sorted by display_priority and deduped by name. */
+function toProviders(group: unknown, onInvalid: () => void): Provider[] {
+  if (group === undefined || group === null) return [];
+  if (!Array.isArray(group)) {
+    onInvalid();
+    return [];
+  }
+  const sorted = validItems(group, ProviderSchema, onInvalid).sort(
+    (a, b) => a.display_priority - b.display_priority,
+  );
+
+  const byName = new Map<string, Provider>();
+  for (const p of sorted) {
+    if (byName.has(p.provider_name)) continue; // keep the highest-priority copy
+    byName.set(p.provider_name, {
       name: p.provider_name,
       logoUrl: tmdbImageUrl(p.logo_path),
       displayPriority: p.display_priority,
-    }));
+    });
+  }
+  return [...byName.values()];
 }
 
 /** Only https links leave TMDB's data as an href (no javascript: URLs). */
@@ -39,9 +66,10 @@ function safeLink(link: string | null | undefined): string | null {
 }
 
 /**
- * null when there's no US data at all (absent block, no US entry, or US with
- * no Stream/Rent/Buy providers). An invalid envelope calls onInvalid and
- * degrades to null, like the other sub-blocks.
+ * null when there's no US data (absent block, no US entry, or all five groups
+ * empty): only then the page says "Not available to stream in the US."
+ * An invalid envelope, US entry or group calls onInvalid, so a contract change
+ * is logged instead of silently becoming "not available".
  */
 export function parseUsProviders(
   block: unknown,
@@ -63,11 +91,16 @@ export function parseUsProviders(
 
   const providers: WatchProviders = {
     link: safeLink(us.data.link),
-    stream: toProviders(us.data.flatrate),
-    rent: toProviders(us.data.rent),
-    buy: toProviders(us.data.buy),
+    stream: [],
+    free: [],
+    ads: [],
+    rent: [],
+    buy: [],
   };
-  const empty =
-    !providers.stream.length && !providers.rent.length && !providers.buy.length;
-  return empty ? null : providers;
+  for (const { key } of PROVIDER_GROUPS)
+    providers[key] = toProviders(us.data[TMDB_KEY[key]], onInvalid);
+
+  return PROVIDER_GROUPS.some(({ key }) => providers[key].length > 0)
+    ? providers
+    : null;
 }

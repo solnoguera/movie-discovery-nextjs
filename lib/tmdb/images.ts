@@ -12,7 +12,7 @@ const SIZES: Record<ImageKind, readonly number[]> = {
   poster: [92, 154, 185, 342, 500, 780],
   backdrop: [300, 780, 1280],
   profile: [45, 185],
-  // Provider logos render at ~46px: always w92 (sharp up to 2x).
+  // Provider logos render at 48px: always w92 (~2x).
   logo: [92],
 };
 

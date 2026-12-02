@@ -44,6 +44,8 @@ export type WatchProviders = {
   /** TMDB's options page for the movie ("See all options"). */
   link: string | null;
   stream: Provider[];
+  free: Provider[];
+  ads: Provider[];
   rent: Provider[];
   buy: Provider[];
 };

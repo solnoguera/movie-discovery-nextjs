@@ -19,9 +19,13 @@ type TmdbImageProps = {
   src: string | null;
   kind: ImageKind;
   alt: string;
-  sizes: string;
+  /** Required with `fill` (no `size`). */
+  sizes?: string;
   className?: string;
   preload?: boolean;
+  /** Fixed rendered size in px. Omit to fill the positioned parent. A fixed
+   *  size gives a 1x/2x srcset instead of one entry per configured width. */
+  size?: number;
   /** Replaces the default placeholder (null src or broken URL). */
   fallback?: ReactNode;
 };
@@ -35,6 +39,7 @@ export function TmdbImage({
   sizes,
   className,
   preload,
+  size,
   fallback,
 }: TmdbImageProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -48,8 +53,7 @@ export function TmdbImage({
       src={src}
       loader={loaders[kind]}
       alt={alt}
-      fill
-      sizes={sizes}
+      {...(size ? { width: size, height: size } : { fill: true, sizes })}
       preload={preload}
       className={className}
       onError={() => setFailedSrc(src)}

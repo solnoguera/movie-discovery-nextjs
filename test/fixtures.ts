@@ -60,6 +60,7 @@ export function detailBody(overrides: Record<string, unknown> = {}) {
       ],
       crew: [{ id: 7467, name: "David Fincher", job: "Director" }],
     },
+    "watch/providers": { results: {} },
     ...overrides,
   };
 }

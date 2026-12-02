@@ -17,7 +17,10 @@ import {
 } from "./schemas";
 import { parseUsProviders } from "./providers";
 import { pickTrailer } from "./trailer";
+import { validItems } from "./validate";
 import type { CastMember, MovieDetail } from "./types";
+
+const APPENDED_BLOCKS = ["videos", "credits", "watch/providers"] as const;
 
 /** Top-billed cast shown on the page. */
 export const CAST_LIMIT = 12;
@@ -34,8 +37,14 @@ export function parseMovieBody(body: unknown, ctx: LogContext): MovieDetail {
     );
   }
   const raw = root.data;
-  const warn = (block: string) =>
-    logWarn("tmdb_subblock_dropped", { id: raw.id, block, ...ctx });
+  const warn = (block: string, reason = "invalid") =>
+    logWarn("tmdb_subblock_dropped", { id: raw.id, block, reason, ...ctx });
+
+  // Blocks we always request via append_to_response: if one is missing, the
+  // request or the contract broke. Degrade to empty, but say so in the logs.
+  for (const block of APPENDED_BLOCKS) {
+    if (raw[block] === undefined) warn(block, "absent");
+  }
 
   const releaseDate = toReleaseDate(raw.release_date);
   const videos = parseVideos(raw.videos, () => warn("videos"));
@@ -72,25 +81,6 @@ export function parseMovieBody(body: unknown, ctx: LogContext): MovieDetail {
       warn("watch/providers"),
     ),
   };
-}
-
-/**
- * Keeps the valid items. Warns when items exist but none is valid: that's a
- * contract change, and degrading to empty silently would hide it behind a
- * page cached for 6 h (same reasoning as trending's no_valid_items).
- * Absent or empty → [] without a warning.
- */
-function validItems<T>(
-  items: readonly unknown[],
-  schema: z.ZodType<T>,
-  onAllInvalid: () => void,
-): T[] {
-  const valid = items.flatMap((x) => {
-    const r = schema.safeParse(x);
-    return r.success ? [r.data] : [];
-  });
-  if (items.length > 0 && valid.length === 0) onAllInvalid();
-  return valid;
 }
 
 function parseGenres(block: unknown, onInvalid: () => void): string[] {

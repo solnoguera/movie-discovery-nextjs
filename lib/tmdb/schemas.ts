@@ -96,11 +96,14 @@ export const WatchProvidersEnvelopeSchema = z.object({
   results: z.object({ US: z.unknown().optional() }),
 });
 
+// Groups validated in providers.ts so a non-array group is logged, not hidden.
 export const UsWatchProvidersSchema = z.object({
   link: z.string().nullish().catch(null),
-  flatrate: z.array(z.unknown()).nullish().catch(null),
-  rent: z.array(z.unknown()).nullish().catch(null),
-  buy: z.array(z.unknown()).nullish().catch(null),
+  flatrate: z.unknown().optional(),
+  rent: z.unknown().optional(),
+  buy: z.unknown().optional(),
+  free: z.unknown().optional(),
+  ads: z.unknown().optional(),
 });
 
 export const ProviderSchema = z.object({

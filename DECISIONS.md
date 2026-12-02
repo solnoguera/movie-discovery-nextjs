@@ -201,9 +201,10 @@ _(translated)_
 _(translated)_
 
 - Only `results.US` reaches the page, trimmed to name, logo and `display_priority`. Verified: none of the 52 providers that only exist in other regions appear in the HTML or its inline RSC payload for Fight Club (81 KB of all-region data on the server, 1.5 KB for US).
-- Three groups with English labels, **Stream** (`flatrate`), **Rent** and **Buy**, each ordered by `display_priority`; empty groups aren't rendered.
+- Five groups with English labels, in this order: **Stream** (`flatrate`), **Free** (`free`), **Free with ads** (`ads`), **Rent**, **Buy**. Options with no extra payment first. Each ordered by `display_priority`; empty groups aren't rendered.
+  - _Amended after the first version (Candidate, prompted by AI: Fight Club is free with ads on Pluto TV, and an ads-only movie would have shown "Not available to stream in the US.")_ _(translated)_: a false empty message is worse than a longer section.
 - Logos via `TmdbImage` at `w92`, with the provider name as `alt`.
 - `results.US.link` (TMDB's options page) as "See all options"; "Powered by JustWatch" visible in the section.
-- No US data: "Not available to stream in the US." (verified with _The Man with the Bag_).
+- "Not available to stream in the US." only when all five groups are empty (verified with _The Man with the Bag_).
 
-**Implementation notes** _(AI, within this spec)_: the mapper is pure (`lib/tmdb/providers.ts`) and tested; a non-https `link` is dropped so it can never become a `javascript:` href; duplicate provider names within a group are deduped.
+**Implementation notes** _(AI, within this spec)_: the mapper is pure (`lib/tmdb/providers.ts`) and tested; a non-https `link` is dropped so it can never become a `javascript:` href; duplicate provider names within a group are deduped. A changed contract (non-array group, all items invalid, missing appended block) is logged as `tmdb_subblock_dropped` instead of silently becoming "not available" (reviewer finding).

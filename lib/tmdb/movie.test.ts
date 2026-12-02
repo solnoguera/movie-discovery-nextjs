@@ -76,7 +76,8 @@ describe("parseMovieBody (DESIGN §4): sub-blocks degrade to empty, never silent
     expect(logs()).toContainEqual(expect.objectContaining({ block: "cast" }));
   });
 
-  it("absent sub-blocks degrade to empty without failing the detail", () => {
+  it("absent appended blocks degrade to empty without failing the detail, and are logged", () => {
+    const logs = warnings();
     const body: Record<string, unknown> = detailBody();
     for (const key of ["videos", "credits", "genres", "watch/providers"])
       delete body[key];
@@ -88,6 +89,10 @@ describe("parseMovieBody (DESIGN §4): sub-blocks degrade to empty, never silent
       genres: [],
       watchProviders: null,
     });
+    const absent = logs()
+      .filter((l) => l.reason === "absent")
+      .map((l) => l.block);
+    expect(absent).toEqual(["videos", "credits", "watch/providers"]);
   });
 
   it("one invalid genre doesn't wipe the others", () => {
