@@ -109,7 +109,8 @@ async function fetchReviewsPage(
   const result = await tmdbFetch({
     path: `/movie/${movieId}/reviews`,
     params: { language: "en-US", page: String(page) },
-    route: `movie_reviews_p${page}`,
+    route: "movie_reviews",
+    page,
     // Best-effort: a slow secondary call mustn't double the wait on a first,
     // uncached visit (no loading.tsx on the detail).
     timeoutMs: 3000,
@@ -124,8 +125,9 @@ async function fetchReviewsPage(
   return result.body;
 }
 
-/** Normalized TMDB query, or null when the input isn't searchable (< 2 or
- *  > 100 chars after trim): then the page shows a prompt and makes no request. */
+/** Normalized TMDB query, or null when the input isn't searchable (empty or
+ *  > 100 code points after trim): then the page shows a prompt and makes no
+ *  request. */
 export function toSearchQuery(raw: string): string | null {
   const parsed = SearchQuerySchema.safeParse(raw);
   return parsed.success ? parsed.data : null;
@@ -133,24 +135,26 @@ export function toSearchQuery(raw: string): string | null {
 
 /**
  * Search (D16): first TMDB page only, never cached (`no-store`; the route is
- * dynamic anyway). Upstream failures throw to app/search/error.tsx.
+ * dynamic anyway). Takes the query as typed and validates it once (lowercasing
+ * can add code points, so the normalized form isn't re-validated). Upstream
+ * failures throw; SearchResults shows them inline.
  */
-export async function searchMovies(query: string): Promise<MovieList> {
-  const q = SearchQuerySchema.parse(query);
+export async function searchMovies(typed: string): Promise<MovieList> {
+  const q = SearchQuerySchema.parse(typed);
   const ctx = { path: "/search/movie", route: "search" };
   const result = await tmdbFetch({
     ...ctx,
     params: { query: q, include_adult: "false", language: "en-US", page: "1" },
     init: { cache: "no-store" },
   });
-  if (!result.found) {
-    throw new TmdbUpstreamError(
-      404,
-      "endpoint_not_found",
-      "Search endpoint not found",
-    );
-  }
   try {
+    if (!result.found) {
+      throw new TmdbUpstreamError(
+        404,
+        "endpoint_not_found",
+        "Search endpoint not found",
+      );
+    }
     return parseSearchBody(result.body, ctx);
   } catch (error) {
     logTmdbError(error, ctx);

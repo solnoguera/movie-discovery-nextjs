@@ -13,6 +13,9 @@ export type MovieSummary = {
   backdropUrl: string | null;
   /** null when there are no votes: the UI never shows "0.0". */
   rating: Rating | null;
+  /** 1-based position in TMDB's list (trending rank), kept even when earlier
+   *  items were dropped as invalid. */
+  rank?: number;
 };
 
 export type TrendingWindow = "day" | "week";

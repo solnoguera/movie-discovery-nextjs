@@ -18,6 +18,8 @@ type TmdbRequest = {
    *  without headers(), which would make static routes dynamic (D6). */
   route: string;
   init?: Pick<RequestInit, "cache">;
+  /** Logged with errors (e.g. which reviews page failed). */
+  page?: number;
   /** Defaults to 8 s; best-effort secondary calls pass a shorter one. */
   timeoutMs?: number;
 };
@@ -28,6 +30,7 @@ export async function tmdbFetch({
   route,
   init,
   timeoutMs = TIMEOUT_MS,
+  page,
 }: TmdbRequest): Promise<TmdbResult> {
   const url = `${API_BASE}${path}?${new URLSearchParams(params)}`;
 
@@ -74,7 +77,7 @@ export async function tmdbFetch({
           );
     }
   } catch (error) {
-    logTmdbError(error, { path, route });
+    logTmdbError(error, { path, route, page });
     throw error;
   }
 }

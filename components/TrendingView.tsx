@@ -43,7 +43,11 @@ export function TrendingView({
           >
             {rest.map((movie, i) => (
               <li key={movie.id}>
-                <PosterCard movie={movie} rank={i + 2} />
+                <PosterCard
+                  movie={movie}
+                  rank={movie.rank ?? i + 2}
+                  headingLevel={3}
+                />
               </li>
             ))}
           </ol>

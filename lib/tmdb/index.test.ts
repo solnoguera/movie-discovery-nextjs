@@ -44,7 +44,8 @@ describe("getMovie (DESIGN §2): reviews second request wiring", () => {
     expect(tmdbFetch.mock.calls[1][0]).toMatchObject({
       path: "/movie/550/reviews",
       params: { page: "3" },
-      route: "movie_reviews_p3",
+      route: "movie_reviews",
+      page: 3,
       timeoutMs: 3000,
     });
     expect(movie?.reviews.items[0].id).toBe("new");
@@ -112,7 +113,7 @@ describe("searchMovies (D16): first page, never cached", () => {
     });
   });
 
-  it("a TMDB failure throws (app/search/error.tsx)", async () => {
+  it("a TMDB failure throws (SearchResults shows it inline)", async () => {
     tmdbFetch.mockRejectedValueOnce(
       new TmdbUpstreamError(503, "http_error", "TMDB responded with 503"),
     );

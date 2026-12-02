@@ -15,7 +15,7 @@ export function PosterCard({
   movie: MovieSummary;
   /** Trending position; omitted in search results (no ranking). */
   rank?: number;
-  /** h3 when the grid sits under its own h2 (search results). */
+  /** h3 when the grid sits under its own h2 (trending and search grids). */
   headingLevel?: 2 | 3;
 }) {
   const Heading = headingLevel === 3 ? "h3" : "h2";

@@ -15,7 +15,7 @@ export function SearchLink() {
       aria-current={current ? "page" : undefined}
       className={`inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-full text-sm font-medium ring-1 ring-white/10 outline-hidden backdrop-blur-md transition-colors focus-visible:ring-2 focus-visible:ring-white/70 sm:w-auto sm:px-3.5 ${
         current
-          ? "bg-accent text-bg"
+          ? "bg-accent text-bg forced-colors:underline forced-colors:underline-offset-4"
           : "bg-black/65 text-zinc-100 hover:text-white"
       }`}
     >

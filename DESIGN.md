@@ -25,6 +25,7 @@ _Search, as built (block 6c, D16):_ results render directly in the `/search` Ser
 - The token lives in `TMDB_READ_TOKEN`. It has no `NEXT_PUBLIC_` prefix, so it never reaches the bundle.
 - Shareable state lives in the URL. The day/week toggle is a route (`/` and `/week`), not a query param.
 - Client components: only the trailer (thumbnail first, iframe on click) and `TmdbImage` (because of `onError`).
+  _As built:_ client components only where the browser is needed: interactivity (trailer, search form, pending state), function props (`TmdbImage` loader/`onError`, review avatars), `usePathname` (tabs, search link), module-state navigation (Back link, list recorder), the live-region writer and the `error.tsx` boundaries. Pages and data access stay Server Components.
 
 **Alternatives dropped**
 
@@ -93,25 +94,26 @@ export function generateStaticParams() {
 
 **Rule:** Only modules that touch the token or env are server-only (`client.ts`, `index.ts`, `env.ts`); parsing, classification, mappers and image URLs are pure modules, testable in isolation and safe to import from the client.
 
-| Module              | Contents                                                                                                                                                                  | Kind          | Imported by                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ----------------------------- |
-| `env.ts`            | zod check of `TMDB_READ_TOKEN` at module load                                                                                                                             | `server-only` | `client.ts`                   |
-| `client.ts`         | fetch wrapper: Bearer token, timeout, structured error log                                                                                                                | `server-only` | `index.ts`                    |
-| `index.ts`          | Public functions with validated input: `getTrending(window)`, `getMovie(id)`, `searchMovies(q)`                                                                           | `server-only` | Pages                         |
-| `classify.ts`       | `classifyResponse`: 2xx / 404 / throw                                                                                                                                     | Pure          | `client.ts`, tests            |
-| `schemas.ts`        | zod schemas for raw TMDB responses, only the fields used                                                                                                                  | Pure          | parsers                       |
-| `trending.ts`       | `parseTrendingBody`: per-item validation, drop + log, "none valid → throw"                                                                                                | Pure          | `index.ts`, tests             |
-| `movie.ts`          | `parseMovieBody`: root id/title required; videos, credits, genres, watch/providers degrade to empty (logged when invalid, all items fail, or an appended block is absent) | Pure          | `index.ts`, tests             |
-| `providers.ts`      | `parseUsProviders`: US only, five groups (D14)                                                                                                                            | Pure          | `movie.ts`, tests             |
-| `reviews.ts`        | `parseReviews`: 3 most recent, plain-text excerpts, avatars (D15)                                                                                                         | Pure          | `movie.ts`, tests             |
-| `latest-reviews.ts` | Which review pages to fetch and the merge; fetcher injected (D15)                                                                                                         | Pure          | `index.ts`, tests             |
-| `validate.ts`       | `validItems`: keep valid items, flag "all invalid"                                                                                                                        | Pure          | parsers                       |
-| `mappers.ts`        | Shared field rules: dates, year, rating, list item → `MovieSummary`                                                                                                       | Pure          | parsers, tests                |
-| `trailer.ts`        | `pickTrailer` (rules below)                                                                                                                                               | Pure          | `movie.ts`, tests             |
-| `images.ts`         | TMDB image URLs and width → rendition mapping                                                                                                                             | Pure          | mappers, `TmdbImage` (client) |
-| `types.ts`          | Domain types                                                                                                                                                              | Pure (types)  | everywhere                    |
+| Module              | Contents                                                                                                                                                                  | Kind          | Imported by                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------- |
+| `env.ts`            | zod check of `TMDB_READ_TOKEN` at module load                                                                                                                             | `server-only` | `client.ts`                           |
+| `client.ts`         | fetch wrapper: Bearer token, timeout, structured error log                                                                                                                | `server-only` | `index.ts`                            |
+| `index.ts`          | Public functions with validated input: `getTrending(window)`, `getMovie(id)`, `searchMovies(q)`, `toSearchQuery(raw)`                                                     | `server-only` | Pages                                 |
+| `classify.ts`       | `classifyResponse`: 2xx / 404 / throw; `TmdbUpstreamError`                                                                                                                | Pure          | `client.ts`, parsers, `log.ts`, tests |
+| `log.ts`            | Structured JSON logs (D6)                                                                                                                                                 | Pure          | `client.ts`, parsers                  |
+| `schemas.ts`        | zod schemas for raw TMDB responses, only the fields used                                                                                                                  | Pure          | parsers                               |
+| `trending.ts`       | Shared list parser (`parseMovieList`) for trending and search: per-item validation, drop + log, "none valid → throw"                                                      | Pure          | `index.ts`, tests                     |
+| `movie.ts`          | `parseMovieBody`: root id/title required; videos, credits, genres, watch/providers degrade to empty (logged when invalid, all items fail, or an appended block is absent) | Pure          | `index.ts`, tests                     |
+| `providers.ts`      | `parseUsProviders`: US only, five groups (D14)                                                                                                                            | Pure          | `movie.ts`, tests                     |
+| `reviews.ts`        | `parseReviews`: 3 most recent, plain-text excerpts, avatars (D15)                                                                                                         | Pure          | `movie.ts`, tests                     |
+| `latest-reviews.ts` | Which review pages to fetch and the merge; fetcher injected (D15)                                                                                                         | Pure          | `index.ts`, tests                     |
+| `validate.ts`       | `validItems`: keep valid items, flag "all invalid"                                                                                                                        | Pure          | parsers                               |
+| `mappers.ts`        | Shared field rules: dates, year, rating, list item → `MovieSummary`                                                                                                       | Pure          | parsers, tests                        |
+| `trailer.ts`        | `pickTrailer` (rules below)                                                                                                                                               | Pure          | `movie.ts`, tests                     |
+| `images.ts`         | TMDB image URLs and width → rendition mapping                                                                                                                             | Pure          | parsers, `TmdbImage` (client)         |
+| `types.ts`          | Domain types                                                                                                                                                              | Pure (types)  | everywhere                            |
 
-Components only know domain types. They never see `poster_path`; the image base URL lives in `images.ts`, used only by the mappers and the `TmdbImage` loader.
+Components only know domain types. They never see `poster_path`; the image base URL lives in `images.ts`, used only by the parsers and the `TmdbImage` loader.
 
 | Raw TMDB                           | Domain                                                | Rule                                                                |
 | ---------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------- |
@@ -147,7 +149,7 @@ const MovieId = z.string().regex(MOVIE_ID_PATTERN).transform(Number);
 
 **`pickTrailer(videos, releaseDate): Trailer | null`**, with `Trailer = { youtubeKey, name, type }` (`type` drives the "Watch teaser" label):
 
-1. Filter: `site === "YouTube"`, non-empty `key`, and `Object.hasOwn(TYPE_RANK, v.type)` (`Trailer`/`Teaser` only). Nothing left → `null`, and the section isn't rendered.
+1. Filter: `site === "YouTube"`, a URL-safe `key` (`/^[A-Za-z0-9_-]+$/`), and `Object.hasOwn(TYPE_RANK, v.type)` (`Trailer`/`Teaser` only). Nothing left → `null`, and the section isn't rendered.
 2. Rank by `official` (true first).
 3. Then by type: Trailer before Teaser.
 4. Then by date relative to release: videos published on or before release come first (closest to release wins), then videos published after (oldest wins). If `releaseDate` is `null`, every video counts as before and the newest wins. An invalid `published_at` goes last.
@@ -307,15 +309,15 @@ _(This describes the full design. Only the US-only part is shipped; the rest is 
 
 **Checklist**
 
-- [ ] `lib/tmdb/env.ts`: zod check → `"Missing TMDB_READ_TOKEN — copy .env.example to .env.local"`
-- [ ] `.env.example` with an empty variable + comment on where to get it (TMDB → Settings → API); `.env.local` git-ignored
-- [ ] Token set in Vercel env vars
-- [ ] GitHub Action: `tsc --noEmit` and lint from block 0; tests added in block 4
-- [ ] `pickTrailer` tests: official Teaser beats unofficial Trailer; Trailer beats Teaser among official videos; pre-release closest wins; `releaseDate: null` → newest; no candidates → `null`
-- [ ] `classifyResponse` tests (pure function, no `server-only`, no token): 200 → data; 404 → not found; 500, 429 and network error → throws
-- [ ] Accessibility: `alt` on images, keyboard-navigable cards, visible focus
-- [ ] `next build` shows `/` and `/week` as static (○)
-- [ ] README: setup, decisions summary, link to DESIGN.md and DECISIONS.md, real time spent, pinned Next.js version and why, next steps
-- [ ] README production-basics table: Dockerfile n/a (Vercel builds from the repo); `/v1` API n/a (no public API of our own); readiness check replaced by the build (missing token or TMDB down → `next build` fails, previous deploy stays live); metrics → Next steps (Vercel Analytics / Speed Insights)
-- [ ] README line: "No database: all data is read-only from TMDB. Postgres would come in with user data (e.g. a watchlist synced across devices)."
-- [ ] Add `francistogram` to the repo, send the live URL
+- [x] `lib/tmdb/env.ts`: zod check → `"Missing TMDB_READ_TOKEN — copy .env.example to .env.local"`
+- [x] `.env.example` with an empty variable + comment on where to get it (TMDB → Settings → API); `.env.local` git-ignored
+- [x] Token set in Vercel env vars
+- [x] GitHub Action: `tsc --noEmit` and lint from block 0; tests added in block 4
+- [x] `pickTrailer` tests: official Teaser beats unofficial Trailer; Trailer beats Teaser among official videos; pre-release closest wins; `releaseDate: null` → newest; no candidates → `null`
+- [x] `classifyResponse` tests (pure function, no `server-only`, no token): 200 → data; 404 → not found; 500, 429 and network error → throws
+- [x] Accessibility: `alt` on images, keyboard-navigable cards, visible focus
+- [x] `next build` shows `/` and `/week` as static (○)
+- [ ] README: setup, decisions summary, link to DESIGN.md and DECISIONS.md, real time spent, pinned Next.js version and why, next steps _(all done except the real time spent, filled in by the author)_
+- [x] README production-basics table: Dockerfile n/a (Vercel builds from the repo); `/v1` API n/a (no public API of our own); readiness check replaced by the build (missing token or TMDB down → `next build` fails, previous deploy stays live); metrics → Next steps (Vercel Analytics / Speed Insights)
+- [x] README line: "No database: all data is read-only from TMDB. Postgres would come in with user data (e.g. a watchlist synced across devices)."
+- [ ] Add `francistogram` to the repo, send the live URL _(at delivery)_

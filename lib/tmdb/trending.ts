@@ -36,7 +36,7 @@ export function parseMovieList(
   const movies: MovieSummary[] = [];
   const seen = new Set<number>();
 
-  for (const item of items) {
+  for (const [index, item] of items.entries()) {
     if (movies.length === TRENDING_LIMIT) break;
     const parsed = MovieListItemSchema.safeParse(item);
     if (!parsed.success) {
@@ -45,7 +45,7 @@ export function parseMovieList(
     }
     if (seen.has(parsed.data.id)) continue; // duplicate ids would collide as React keys
     seen.add(parsed.data.id);
-    movies.push(toMovieSummary(parsed.data));
+    movies.push({ ...toMovieSummary(parsed.data), rank: index + 1 });
   }
 
   if (items.length > 0 && movies.length === 0) {

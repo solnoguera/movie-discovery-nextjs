@@ -21,7 +21,9 @@ export async function generateMetadata({
 }: PageProps<"/search">): Promise<Metadata> {
   const typed = firstParam((await searchParams).q).trim();
   return {
-    title: typed ? `Search: ${typed}` : "Search",
+    title: typed
+      ? `Search: ${Array.from(typed).slice(0, 100).join("")}`
+      : "Search",
     // Result pages are thin, infinite and change constantly: keep them out
     // of search engines (links on them can still be followed).
     robots: { index: false, follow: true },
@@ -44,7 +46,7 @@ export default async function SearchPage({
         <p id={SEARCH_STATUS_ID} aria-live="polite" className="sr-only" />
         <PendingArea>
           {query ? (
-            <SearchResults query={query} typed={raw.trim()} />
+            <SearchResults typed={raw.trim()} />
           ) : (
             <>
               <Announce text="" regionId={SEARCH_STATUS_ID} />

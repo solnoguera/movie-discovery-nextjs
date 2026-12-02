@@ -234,7 +234,7 @@ _(translated)_
 
 ## D16. Search (block 6c)
 
-**Origin:** Candidate. Architecture from DESIGN.md §1/§7 (dynamic `/search?q=`, URL state, debounced `router.replace` in `useTransition`, `<Suspense key={q}>`, `no-store`, validated `q`).
+**Origin:** Candidate. Architecture from DESIGN.md §1/§7 (dynamic `/search?q=`, URL state, debounced `router.replace` in `useTransition`, `<Suspense key={q}>` (removed, see below), `no-store`, validated `q`).
 
 _(translated)_
 

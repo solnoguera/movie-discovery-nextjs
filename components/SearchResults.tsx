@@ -13,16 +13,10 @@ export const SEARCH_UNAVAILABLE = "Search is unavailable right now.";
  * the form and the typed text is better than replacing the page. Anything
  * unexpected still throws to app/search/error.tsx.
  */
-export async function SearchResults({
-  query,
-  typed,
-}: {
-  query: string;
-  typed: string;
-}) {
+export async function SearchResults({ typed }: { typed: string }) {
   let list: MovieList;
   try {
-    list = await searchMovies(query);
+    list = await searchMovies(typed);
   } catch (error) {
     if (!(error instanceof TmdbUpstreamError)) throw error;
     return (

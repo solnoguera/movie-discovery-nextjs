@@ -16,6 +16,7 @@ describe("parseTrendingBody (DESIGN §4: partial failures, never cache a broken 
       posterUrl: tmdbImageUrl("/p1.jpg"),
       backdropUrl: tmdbImageUrl("/b1.jpg"),
       rating: { average: 7.5, count: 100 },
+      rank: 1,
     });
   });
 
@@ -60,6 +61,15 @@ describe("parseTrendingBody (DESIGN §4: partial failures, never cache a broken 
     expect(new Set(movies.map((m) => m.id)).size).toBe(TRENDING_LIMIT);
   });
 
+  it("rank is TMDB's position, kept when an earlier item is dropped", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const movies = parseTrendingBody(
+      { results: [listItem(1), { id: 2 }, listItem(3)] },
+      ctx,
+    );
+    expect(movies.map((m) => m.rank)).toEqual([1, 3]);
+  });
+
   it("no votes → rating null, empty date → year null (DESIGN §3 data contract)", () => {
     const [movie] = parseTrendingBody(
       { results: [listItem(1, { vote_count: 0, release_date: "" })] },
@@ -87,7 +97,7 @@ describe("parseSearchBody (D16): same list rules as trending, plus the total", (
     });
   });
 
-  it('items present but none valid → throws (search error page, not a false "No movies found")', () => {
+  it('items present but none valid → throws (inline "Search is unavailable", not a false "No movies found")', () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(() =>
       parseSearchBody({ results: [{ id: "x" }], total_results: 1 }, ctx),

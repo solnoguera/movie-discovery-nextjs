@@ -43,7 +43,7 @@ Other scripts: `npm run lint`, `npm run typecheck`, `npm run format:check`. `npm
 - **Classify before caching:** a TMDB 5xx/429/network error is never returned as data, so ISR keeps serving the last good page.
 - **Validate at the boundary, degrade per block:** zod parses TMDB responses into domain types; a broken trailer, cast, reviews or providers block shows as empty (and is logged) instead of breaking the page.
 - **Where to watch, US only:** region selection is designed to happen on the client from data already cached (Next step), so pages stay static.
-- **Every request has a reason:** one request per movie (plus a second for reviews only when there are more than 20, since TMDB returns them oldest-first); images use TMDB's pre-sized renditions instead of Vercel's optimizer.
+- **Every request has a reason:** one request per movie (plus one or two for the latest reviews only when there are more than 20, since TMDB returns them oldest-first); images use TMDB's pre-sized renditions instead of Vercel's optimizer.
 
 Full reasoning, alternatives and limitations: [DESIGN.md](./DESIGN.md).
 

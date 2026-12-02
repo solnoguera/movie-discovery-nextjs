@@ -1,7 +1,7 @@
 "use client";
 
 // Writes a status message into a live region that already exists on the page
-// (#search-status, outside the Suspense boundary), so screen readers announce
+// (#search-status, outside the results area), so screen readers announce
 // it. A live region mounted together with its text is often not announced.
 import { useEffect } from "react";
 

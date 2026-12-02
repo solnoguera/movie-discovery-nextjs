@@ -16,7 +16,7 @@ describe("SearchResults (D16): TMDB failures inline, not thrown (/search is neve
       new TmdbUpstreamError(429, "http_error", "TMDB responded with 429"),
     );
     const html = renderToStaticMarkup(
-      await SearchResults({ query: "fight club", typed: "Fight Club" }),
+      await SearchResults({ typed: "Fight Club" }),
     );
     expect(html).toContain(SEARCH_UNAVAILABLE);
     expect(html).toContain('href="/search?q=Fight%20Club"');
@@ -25,8 +25,6 @@ describe("SearchResults (D16): TMDB failures inline, not thrown (/search is neve
 
   it("an unexpected error still throws (app/search/error.tsx)", async () => {
     searchMovies.mockRejectedValueOnce(new TypeError("bug"));
-    await expect(SearchResults({ query: "x", typed: "x" })).rejects.toThrow(
-      TypeError,
-    );
+    await expect(SearchResults({ typed: "x" })).rejects.toThrow(TypeError);
   });
 });
