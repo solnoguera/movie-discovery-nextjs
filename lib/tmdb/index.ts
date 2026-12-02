@@ -7,11 +7,12 @@ import { TmdbUpstreamError } from "./classify";
 import { withLatestReviews } from "./latest-reviews";
 import { logTmdbError, logWarn } from "./log";
 import { parseMovieBody } from "./movie";
-import { MovieIdSchema } from "./schemas";
-import { parseTrendingBody } from "./trending";
+import { MovieIdSchema, SearchQuerySchema } from "./schemas";
+import { parseSearchBody, parseTrendingBody, type MovieList } from "./trending";
 import type { MovieDetail, MovieSummary, TrendingWindow } from "./types";
 
 export type { MovieDetail, MovieSummary, TrendingWindow } from "./types";
+export type { MovieList } from "./trending";
 
 const TrendingWindowSchema = z.enum(["day", "week"]);
 
@@ -120,4 +121,38 @@ async function fetchReviewsPage(
     );
   }
   return result.body;
+}
+
+/** Normalized TMDB query, or null when the input isn't searchable (< 2 or
+ *  > 100 chars after trim): then the page shows a prompt and makes no request. */
+export function toSearchQuery(raw: string): string | null {
+  const parsed = SearchQuerySchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * Search (D16): first TMDB page only, never cached (`no-store`; the route is
+ * dynamic anyway). Upstream failures throw to app/search/error.tsx.
+ */
+export async function searchMovies(query: string): Promise<MovieList> {
+  const q = SearchQuerySchema.parse(query);
+  const ctx = { path: "/search/movie", route: "search" };
+  const result = await tmdbFetch({
+    ...ctx,
+    params: { query: q, include_adult: "false", language: "en-US", page: "1" },
+    init: { cache: "no-store" },
+  });
+  if (!result.found) {
+    throw new TmdbUpstreamError(
+      404,
+      "endpoint_not_found",
+      "Search endpoint not found",
+    );
+  }
+  try {
+    return parseSearchBody(result.body, ctx);
+  } catch (error) {
+    logTmdbError(error, ctx);
+    throw error;
+  }
 }

@@ -5,7 +5,17 @@ import { z } from "zod";
 /** List envelope. Items stay `unknown` and are validated one by one. */
 export const ListResponseSchema = z.object({
   results: z.array(z.unknown()),
+  total_results: z.number().int().nonnegative().optional().catch(undefined),
 });
+
+/** Search input (DESIGN.md §3): normalized only when calling TMDB; the URL
+ *  keeps what the user typed. */
+export const SearchQuerySchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(2)
+  .max(100);
 
 export const MovieListItemSchema = z.object({
   id: z.number().int().positive(),
