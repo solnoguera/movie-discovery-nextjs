@@ -1,9 +1,10 @@
 "use client";
 
 // Thumbnail first, iframe only on click (DESIGN.md §6): no YouTube JS or
-// cookies until the visitor asks for the video.
+// cookies until the visitor asks for the video. Without JS it's a link to
+// youtube.com (D13).
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { Trailer } from "@/lib/tmdb/types";
 
 export function TrailerPlayer({
@@ -24,6 +25,21 @@ export function TrailerPlayer({
   const key = encodeURIComponent(trailer.youtubeKey);
   const label = trailer.type === "Teaser" ? "Watch teaser" : "Watch trailer";
 
+  // A real link to YouTube, so the trailer works without JS. With JS, a plain
+  // click plays it inline instead; modified clicks (new tab) keep the link.
+  function onClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    event.preventDefault();
+    setPlaying(true);
+  }
+
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-surface">
       {playing ? (
@@ -36,10 +52,10 @@ export function TrailerPlayer({
           className="absolute inset-0 h-full w-full"
         />
       ) : (
-        <button
-          type="button"
-          onClick={() => setPlaying(true)}
-          className="group absolute inset-0 h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-inset"
+        <a
+          href={`https://www.youtube.com/watch?v=${key}`}
+          onClick={onClick}
+          className="group absolute inset-0 block h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-inset"
         >
           <Image
             src={`https://img.youtube.com/vi/${key}/hqdefault.jpg`}
@@ -62,7 +78,7 @@ export function TrailerPlayer({
             </span>
             {label}
           </span>
-        </button>
+        </a>
       )}
     </div>
   );
