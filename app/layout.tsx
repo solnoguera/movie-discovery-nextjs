@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Instrument_Serif } from "next/font/google";
 import Link from "next/link";
+import { NavigationTracker } from "@/components/NavigationTracker";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-bg font-sans">
+        <NavigationTracker />
         <header className="absolute inset-x-0 top-0 z-20">
           <div className="mx-auto flex max-w-[1400px] items-center justify-between px-5 py-5 sm:px-8">
             <Link

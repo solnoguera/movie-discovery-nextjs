@@ -1,4 +1,5 @@
 import type { MovieDetail } from "@/lib/tmdb/types";
+import { BackLink } from "./BackLink";
 import { CastList } from "./CastList";
 import { RatingValue } from "./RatingValue";
 import { TmdbImage } from "./TmdbImage";
@@ -57,8 +58,15 @@ export function MovieDetailView({ movie }: { movie: MovieDetail }) {
   ].filter(Boolean);
 
   return (
-    <main>
+    <main className="relative">
       <HeroBackground movie={movie} />
+
+      {/* Below the header row, over the hero. */}
+      <div className="absolute inset-x-0 top-[72px] z-10">
+        <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
+          <BackLink />
+        </div>
+      </div>
 
       <div className="relative mx-auto max-w-[1400px] px-5 sm:px-8">
         <div className="-mt-32 flex flex-col gap-8 sm:-mt-40 md:flex-row md:items-end md:gap-10">
