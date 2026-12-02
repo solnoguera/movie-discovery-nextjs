@@ -165,7 +165,8 @@ _(translated)_
 - **Grid #2–#20, poster-first:** 2:3 posters with only title and year below. Rating as a small badge on the poster. Ranking number discreet in the corner in display type, because it's trending and the order matters.
 - **Density:** 2 columns on mobile, 3–4 on tablet, 5–6 on desktop. Generous gaps, no card borders or shadows: the poster is the card.
 - **Typography:** a display serif for titles (Instrument Serif or Fraunces via `next/font`) for an editorial feel away from the template look; Geist or Inter for UI and small text.
-- **Interaction:** on hover the poster scales slightly (1.03) with a subtle ring; visible focus uses the same ring. The Today / This week toggle is a segmented control in the header.
+- **Interaction:** on hover the poster scales slightly (1.03) with a subtle ring; visible focus uses the same ring color and style. The Today / This week toggle is a segmented control in the header.
+- **Ring width** _(amended after review; rationale AI-proposed, decision candidate's)_: 1px on hover, 2px on focus. With a keyboard, 1px is hard to see; on hover, 2px stops being subtle.
 - **Detail page:** same line: backdrop on top with the same gradient, poster overlapping its bottom edge, title in the serif.
 - **Spirit:** Letterboxd's poster-first approach with magazine typography.
 

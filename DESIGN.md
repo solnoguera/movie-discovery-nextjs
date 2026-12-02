@@ -17,7 +17,7 @@ _(Translated literally from my original Spanish. Search ships as block 6c, see �
 
 **Choice**
 
-- Server Components call TMDB directly through `lib/tmdb/`. That module starts with `import "server-only"`, so importing it from a client component breaks the build.
+- Server Components call TMDB directly through `lib/tmdb/`. Its public entry (`index.ts`) and everything that touches the token (`client.ts`, `env.ts`) start with `import "server-only"`, so importing them from a client component breaks the build (§3).
 - The token lives in `TMDB_READ_TOKEN`. It has no `NEXT_PUBLIC_` prefix, so it never reaches the bundle.
 - Shareable state lives in the URL. The day/week toggle is a route (`/` and `/week`), not a query param.
 - Client components: only the trailer (thumbnail first, iframe on click) and `TmdbImage` (because of `onError`).
@@ -85,15 +85,23 @@ export function generateStaticParams() {
 
 > TMDB responses are validated with zod at the boundary and mapped to domain types (posterUrl, year, rating: null when there are no votes), so components never see raw TMDB shapes. Invalid list items are dropped and logged, and invalid detail sub-blocks become empty; only a detail without id/title throws. pickTrailer keeps YouTube Trailers/Teasers only (else null), ranked by official, then type, then closeness to release (pre-release first), then key. Accepted limit: no reliable way to tell an original trailer from a later official re-upload.
 
-**Choice:** three layers in `lib/tmdb/`, all `server-only`.
+**Choice:** `lib/tmdb/` split by what each module touches.
 
-| Layer        | Contents                                                                                        | Visible to      |
-| ------------ | ----------------------------------------------------------------------------------------------- | --------------- |
-| `schemas.ts` | zod schemas for raw TMDB responses, only the fields used                                        | `lib/tmdb` only |
-| `mappers.ts` | Raw → domain (`MovieCard`, `MovieDetail`, `Trailer`)                                            | `lib/tmdb` only |
-| `index.ts`   | Public functions with validated input: `getTrending(window)`, `getMovie(id)`, `searchMovies(q)` | Pages           |
+**Rule:** Only modules that touch the token or env are server-only (`client.ts`, `index.ts`, `env.ts`); parsing, classification, mappers and image URLs are pure modules, testable in isolation and safe to import from the client.
 
-Components only know domain types. They never see `poster_path` or the image base URL.
+| Module        | Contents                                                                                        | Kind          | Imported by                   |
+| ------------- | ----------------------------------------------------------------------------------------------- | ------------- | ----------------------------- |
+| `env.ts`      | zod check of `TMDB_READ_TOKEN` at module load                                                   | `server-only` | `client.ts`                   |
+| `client.ts`   | fetch wrapper: Bearer token, timeout, structured error log                                      | `server-only` | `index.ts`                    |
+| `index.ts`    | Public functions with validated input: `getTrending(window)`, `getMovie(id)`, `searchMovies(q)` | `server-only` | Pages                         |
+| `classify.ts` | `classifyResponse`: 2xx / 404 / throw                                                           | Pure          | `client.ts`, tests            |
+| `schemas.ts`  | zod schemas for raw TMDB responses, only the fields used                                        | Pure          | parsers                       |
+| `trending.ts` | `parseTrendingBody`: per-item validation, drop + log, "none valid → throw"                      | Pure          | `index.ts`, tests             |
+| `mappers.ts`  | Raw → domain (`MovieSummary`, `MovieDetail`, `Trailer`)                                         | Pure          | parsers, tests                |
+| `images.ts`   | TMDB image URLs and width → rendition mapping                                                   | Pure          | mappers, `TmdbImage` (client) |
+| `types.ts`    | Domain types                                                                                    | Pure (types)  | everywhere                    |
+
+Components only know domain types. They never see `poster_path`; the image base URL lives in `images.ts`, used only by the mappers and the `TmdbImage` loader.
 
 | Raw TMDB                           | Domain                                                | Rule                                                                |
 | ---------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------- |
