@@ -17,7 +17,7 @@ export function TrailerPlayer({
   const [playing, setPlaying] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
-  // The button that had focus unmounts when the iframe replaces it: move focus
+  // The link that had focus unmounts when the iframe replaces it: move focus
   // to the player so keyboard users can pause it without tabbing from the top.
   useEffect(() => {
     if (playing) iframeRef.current?.focus();
@@ -54,6 +54,7 @@ export function TrailerPlayer({
       ) : (
         <a
           href={`https://www.youtube.com/watch?v=${key}`}
+          aria-label={`${label}: ${movieTitle}`}
           onClick={onClick}
           className="group absolute inset-0 block h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-inset"
         >

@@ -39,9 +39,7 @@ export function parseMovieBody(body: unknown, ctx: LogContext): MovieDetail {
   const releaseDate = toReleaseDate(raw.release_date);
   const videos = parseVideos(raw.videos, () => warn("videos"));
   const { cast, directors } = parseCredits(raw.credits, warn);
-  const genres = validItems(raw.genres ?? [], GenreSchema, () =>
-    warn("genres"),
-  ).map((g) => g.name);
+  const genres = parseGenres(raw.genres, () => warn("genres"));
   const originalTitle = raw.original_title?.trim();
   const isDifferentTitle = Boolean(
     originalTitle && originalTitle !== raw.title,
@@ -89,6 +87,15 @@ function validItems<T>(
   });
   if (items.length > 0 && valid.length === 0) onAllInvalid();
   return valid;
+}
+
+function parseGenres(block: unknown, onInvalid: () => void): string[] {
+  if (block === undefined || block === null) return [];
+  if (!Array.isArray(block)) {
+    onInvalid();
+    return [];
+  }
+  return validItems(block, GenreSchema, onInvalid).map((g) => g.name);
 }
 
 function parseVideos(block: unknown, onInvalid: () => void): RawVideo[] {

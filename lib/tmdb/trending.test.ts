@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ctx, listItem } from "@/test/fixtures";
 import { TmdbUpstreamError } from "./classify";
+import { tmdbImageUrl } from "./images";
 import { parseTrendingBody, TRENDING_LIMIT } from "./trending";
 
 describe("parseTrendingBody (DESIGN §4: partial failures, never cache a broken grid)", () => {
@@ -12,13 +13,13 @@ describe("parseTrendingBody (DESIGN §4: partial failures, never cache a broken 
       year: 2020,
       releaseDate: "2020-05-01",
       overview: "An overview.",
-      posterUrl: "https://image.tmdb.org/t/p/original/p1.jpg",
-      backdropUrl: "https://image.tmdb.org/t/p/original/b1.jpg",
+      posterUrl: tmdbImageUrl("/p1.jpg"),
+      backdropUrl: tmdbImageUrl("/b1.jpg"),
       rating: { average: 7.5, count: 100 },
     });
   });
 
-  it("drops a broken item and logs tmdb_item_dropped with its id (D6)", () => {
+  it("drops a broken item and logs tmdb_item_dropped with its id", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const movies = parseTrendingBody(
       { results: [listItem(1), { id: 2, title: "" }, listItem(3)] },

@@ -44,8 +44,9 @@ export const MovieDetailRootSchema = z.object({
   vote_average: z.number().nullish().catch(null),
   vote_count: z.number().int().nonnegative().nullish().catch(null),
   original_language: z.string().nullish().catch(null),
-  // Items validated one by one in movie.ts: one bad genre shouldn't hide the rest.
-  genres: z.array(z.unknown()).nullish().catch(null),
+  // Validated in movie.ts: one bad genre shouldn't hide the rest, and a
+  // non-array block is logged like the other sub-blocks.
+  genres: z.unknown(),
   // append_to_response sub-blocks: validated separately in movie.ts.
   videos: z.unknown(),
   credits: z.unknown(),

@@ -44,7 +44,7 @@ describe("classifyResponse (D10): an upstream failure is never returned as data"
     expect(error.reason).toBe("network_error");
   });
 
-  it("timeout → throws with reason timeout (D6 logs tell them apart)", () => {
+  it("timeout → throws with reason timeout (logged apart from other network errors)", () => {
     const cause = new DOMException("The operation timed out.", "TimeoutError");
     expect(
       thrown(() => classifyResponse({ kind: "network_error", cause })).reason,

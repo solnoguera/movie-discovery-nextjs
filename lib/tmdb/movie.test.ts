@@ -1,14 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
 import { ctx, detailBody } from "@/test/fixtures";
+import { tmdbImageUrl } from "./images";
 import { parseMovieBody } from "./movie";
 
-describe("parseMovieBody (DESIGN §3–§4): only id/title are required", () => {
-  it("parses a full detail", () => {
+const warnings = () => {
+  const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+  return () => spy.mock.calls.map(([line]) => JSON.parse(line));
+};
+
+describe("parseMovieBody (DESIGN §3): only id/title are required", () => {
+  it("parses a full detail into the domain shape", () => {
     const movie = parseMovieBody(detailBody(), ctx);
     expect(movie).toMatchObject({
       id: 550,
       title: "Fight Club",
-      originalTitle: null,
       runtimeMinutes: 139,
       genres: ["Drama", "Thriller"],
       directors: ["David Fincher"],
@@ -19,44 +24,56 @@ describe("parseMovieBody (DESIGN §3–§4): only id/title are required", () => 
         id: 819,
         name: "Edward Norton",
         character: "Narrator",
-        profileUrl: "https://image.tmdb.org/t/p/original/en.jpg",
+        profileUrl: tmdbImageUrl("/en.jpg"),
       },
     ]);
   });
 
   it.each([
-    ["id", { id: undefined }],
-    ["title", { title: "" }],
-  ])("missing %s → throws unexpected_shape", (_, overrides) => {
+    ["id absent", { id: undefined }],
+    ["title absent", { title: undefined }],
+    ["title empty", { title: "" }],
+    ["title whitespace", { title: "   " }],
+  ])("%s → throws unexpected_shape", (_, overrides) => {
     expect(() => parseMovieBody(detailBody(overrides), ctx)).toThrow(
       expect.objectContaining({ reason: "unexpected_shape" }),
     );
   });
+});
 
-  it("a broken sub-block becomes empty and logs tmdb_subblock_dropped (D6)", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const movie = parseMovieBody(
-      detailBody({ videos: "nope", credits: { cast: 1 } }),
-      ctx,
+describe("parseMovieBody (DESIGN §4): sub-blocks degrade to empty, never silently", () => {
+  it("a broken videos block → no trailer, logged", () => {
+    const logs = warnings();
+    expect(
+      parseMovieBody(detailBody({ videos: "nope" }), ctx).trailer,
+    ).toBeNull();
+    expect(logs()).toContainEqual(
+      expect.objectContaining({
+        event: "tmdb_subblock_dropped",
+        block: "videos",
+      }),
     );
-    expect(movie.trailer).toBeNull();
-    expect(movie.cast).toEqual([]);
-    expect(movie.directors).toEqual([]);
-    const blocks = warn.mock.calls.map(([line]) => JSON.parse(line).block);
-    expect(blocks).toEqual(expect.arrayContaining(["videos", "credits"]));
   });
 
-  it("items present but all invalid still log (no contract change hidden as empty)", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const movie = parseMovieBody(
-      detailBody({ credits: { cast: [{ id: "x" }], crew: [] } }),
-      ctx,
-    );
+  it("a broken credits block → no cast or directors, logged", () => {
+    const logs = warnings();
+    const movie = parseMovieBody(detailBody({ credits: { cast: 1 } }), ctx);
     expect(movie.cast).toEqual([]);
-    expect(JSON.parse(warn.mock.calls[0][0])).toMatchObject({
-      event: "tmdb_subblock_dropped",
-      block: "cast",
-    });
+    expect(movie.directors).toEqual([]);
+    expect(logs()).toContainEqual(
+      expect.objectContaining({ block: "credits" }),
+    );
+  });
+
+  it("items present but all invalid → empty, still logged (no contract change hidden as empty)", () => {
+    const logs = warnings();
+    expect(
+      parseMovieBody(
+        detailBody({ credits: { cast: [{ id: "x" }], crew: [] } }),
+        ctx,
+      ).cast,
+    ).toEqual([]);
+    expect(logs()).toContainEqual(expect.objectContaining({ block: "cast" }));
   });
 
   it("one invalid genre doesn't wipe the others", () => {
@@ -72,20 +89,41 @@ describe("parseMovieBody (DESIGN §3–§4): only id/title are required", () => 
     expect(movie.genres).toEqual(["Drama"]);
   });
 
-  it("TMDB traps: runtime 0 → null, no votes → rating null, original title only when it differs", () => {
+  it("a non-array genres block → no genres, logged", () => {
+    const logs = warnings();
+    expect(parseMovieBody(detailBody({ genres: "Drama" }), ctx).genres).toEqual(
+      [],
+    );
+    expect(logs()).toContainEqual(expect.objectContaining({ block: "genres" }));
+  });
+});
+
+describe("parseMovieBody (DESIGN §3 data contract): TMDB traps", () => {
+  it("runtime 0 → null (hidden)", () => {
+    expect(
+      parseMovieBody(detailBody({ runtime: 0 }), ctx).runtimeMinutes,
+    ).toBeNull();
+  });
+
+  it("no votes → rating null (never shown as 0.0)", () => {
+    expect(
+      parseMovieBody(detailBody({ vote_count: 0 }), ctx).rating,
+    ).toBeNull();
+  });
+
+  it("original title only when it differs, with its language", () => {
+    expect(parseMovieBody(detailBody(), ctx).originalTitle).toBeNull();
     const movie = parseMovieBody(
       detailBody({
-        runtime: 0,
-        vote_count: 0,
         original_title: "El club de la pelea",
         original_language: "es",
       }),
       ctx,
     );
-    expect(movie.runtimeMinutes).toBeNull();
-    expect(movie.rating).toBeNull();
-    expect(movie.originalTitle).toBe("El club de la pelea");
-    expect(movie.originalLanguage).toBe("es");
+    expect(movie).toMatchObject({
+      originalTitle: "El club de la pelea",
+      originalLanguage: "es",
+    });
   });
 
   it("the same actor in several roles is merged (unique ids for React keys)", () => {
