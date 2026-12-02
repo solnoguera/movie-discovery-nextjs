@@ -169,7 +169,7 @@ const MovieId = z.string().regex(MOVIE_ID_PATTERN).transform(Number);
 | Trending is truly empty        | Empty state ("No trending movies right now") | —                                                                                                             | Yes     |
 
 - **A 5xx must never be returned as data,** or ISR would cache a broken page.
-- An id that doesn't match `/^[1-9]\d{0,7}$/` → `notFound()` without calling TMDB.
+- Invalid ids (not matching `/^[1-9]\d{0,7}$/`) return `notFound()` without calling TMDB. Each distinct path under `/movie/` still creates a small 404 entry in the ISR cache, the same as valid-format ids that don't exist. Accepted limitation; the fix for both is IP rate limiting in middleware (Next steps), which can also reject invalid formats there. (DECISIONS.md D7)
 - `loading.tsx` with skeletons. Broken image URLs → same placeholder as a `null` path (`onError` in `TmdbImage`).
 
 **Alternatives dropped**
@@ -180,6 +180,7 @@ const MovieId = z.string().regex(MOVIE_ID_PATTERN).transform(Number);
 
 - The build depends on TMDB being up (for `/` and `/week`). Accepted: a failed build means the previous deploy stays live, not a broken site.
 - A movie nobody has visited can't be shown while TMDB is down.
+- Each distinct path under `/movie/` (invalid ids and valid-format ids that don't exist) creates a small 404 entry in the ISR cache. Fix: IP rate limiting in middleware (Next steps), which can also reject invalid formats (D7).
 
 ---
 
@@ -268,7 +269,7 @@ _(This describes the full design. Only the US-only part is shipped; the rest is 
 **Next steps (README)** — out of scope by design:
 
 - Region selector and provider payload normalization (§5).
-- Per-IP rate limiting (§1).
+- Per-IP rate limiting in middleware (§1); it can also reject invalid `/movie/` id formats before they reach ISR (D7).
 - Metrics (Vercel Analytics / Speed Insights).
 - tRPC, once the client needs to read or mutate data (§1).
 - Postgres, with user data (e.g. a watchlist synced across devices).

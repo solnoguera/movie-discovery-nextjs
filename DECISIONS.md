@@ -98,7 +98,8 @@ The base design lives in [DESIGN.md](./DESIGN.md) (all **Candidate**). This file
 
 **Origin:** Candidate, prompted by AI (the AI flagged that `z.coerce` accepts `/movie/0550` and `/movie/550.0`, duplicating ISR entries).
 
-- Validate the raw param with `/^[1-9]\d{0,7}$/` before parsing. Anything else → `notFound()` without calling TMDB and without creating a cache entry.
+- Validate the raw param with `/^[1-9]\d{0,7}$/` before parsing. Invalid ids return `notFound()` without calling TMDB. Each distinct path under `/movie/` still creates a small 404 entry in the ISR cache, the same as valid-format ids that don't exist. Accepted limitation; the fix for both is IP rate limiting in middleware (Next steps), which can also reject invalid formats there.
+- _Corrected in block 2_ (Candidate, prompted by AI verification): the original text also promised "without creating a cache entry". Verified false with `next start`: `/movie/0550` and `/movie/abc` are cache HITs on a second visit, because ISR caches per path before the page code runs. No code added; documented instead.
 
 **Rationale** _(translated)_
 
