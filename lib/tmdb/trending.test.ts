@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ctx, listItem } from "@/test/fixtures";
 import { TmdbUpstreamError } from "./classify";
 import { tmdbImageUrl } from "./images";
-import { parseTrendingBody, TRENDING_LIMIT } from "./trending";
+import { parseSearchBody, parseTrendingBody, TRENDING_LIMIT } from "./trending";
 
 describe("parseTrendingBody (DESIGN §4: partial failures, never cache a broken grid)", () => {
   it("maps a valid list to domain summaries", () => {
@@ -67,5 +67,30 @@ describe("parseTrendingBody (DESIGN §4: partial failures, never cache a broken 
     );
     expect(movie.rating).toBeNull();
     expect(movie.year).toBeNull();
+  });
+});
+
+describe("parseSearchBody (D16): same list rules as trending, plus the total", () => {
+  it("returns the movies and TMDB's total_results", () => {
+    const { movies, totalResults } = parseSearchBody(
+      { results: [listItem(1), listItem(2)], total_results: 412 },
+      ctx,
+    );
+    expect(movies.map((m) => m.id)).toEqual([1, 2]);
+    expect(totalResults).toBe(412);
+  });
+
+  it('no results → empty list, total 0 ("No movies found")', () => {
+    expect(parseSearchBody({ results: [], total_results: 0 }, ctx)).toEqual({
+      movies: [],
+      totalResults: 0,
+    });
+  });
+
+  it('items present but none valid → throws (search error page, not a false "No movies found")', () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(() =>
+      parseSearchBody({ results: [{ id: "x" }], total_results: 1 }, ctx),
+    ).toThrow(expect.objectContaining({ reason: "no_valid_items" }));
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MovieIdSchema } from "./schemas";
+import { MovieIdSchema, SearchQuerySchema } from "./schemas";
 
 describe("MovieIdSchema (D7): canonical ids only, checked on the raw param", () => {
   it.each([
@@ -23,4 +23,21 @@ describe("MovieIdSchema (D7): canonical ids only, checked on the raw param", () 
   ])("rejects %j", (raw) => {
     expect(MovieIdSchema.safeParse(raw).success).toBe(false);
   });
+});
+
+describe("SearchQuerySchema (DESIGN §3, D16): normalized only for TMDB", () => {
+  it.each([
+    ["  Fight Club ", "fight club"],
+    ["ab", "ab"],
+    ["Amélie", "amélie"],
+  ])("%j → %j", (raw, normalized) => {
+    expect(SearchQuerySchema.parse(raw)).toBe(normalized);
+  });
+
+  it.each(["", " ", "a", " a ", "x".repeat(101)])(
+    "%j → not searchable (no request)",
+    (raw) => {
+      expect(SearchQuerySchema.safeParse(raw).success).toBe(false);
+    },
+  );
 });

@@ -1,0 +1,85 @@
+"use client";
+
+// Search input (D16). Without JS it's a plain GET form (Enter → /search?q=…).
+// With JS, typing replaces the URL after 300 ms inside a transition, so the
+// page re-renders on the server while the input stays responsive. The URL
+// keeps what the user typed; normalization only happens when calling TMDB.
+import { useRouter } from "next/navigation";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+} from "react";
+import { searchListPath } from "@/lib/navigation";
+
+const DEBOUNCE_MS = 300;
+
+export function SearchForm({ initialQuery }: { initialQuery: string }) {
+  const router = useRouter();
+  const [value, setValue] = useState(initialQuery);
+  const [isPending, startTransition] = useTransition();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  function navigate(query: string) {
+    clearTimeout(timer.current);
+    const href = query.trim() ? searchListPath(query) : "/search";
+    startTransition(() => router.replace(href, { scroll: false }));
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    navigate(value);
+  }
+
+  return (
+    <form
+      method="get"
+      action="/search"
+      role="search"
+      onSubmit={onSubmit}
+      className="relative mt-6 max-w-2xl"
+    >
+      <label htmlFor="search-q" className="sr-only">
+        Search movies by title
+      </label>
+      <svg
+        viewBox="0 0 20 20"
+        className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-zinc-500"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.8}
+        aria-hidden
+      >
+        <circle cx="9" cy="9" r="5.5" />
+        <path d="m13.2 13.2 3.8 3.8" strokeLinecap="round" />
+      </svg>
+      <input
+        id="search-q"
+        type="search"
+        name="q"
+        value={value}
+        onChange={(event) => {
+          const next = event.target.value;
+          setValue(next);
+          clearTimeout(timer.current);
+          timer.current = setTimeout(() => navigate(next), DEBOUNCE_MS);
+        }}
+        autoFocus
+        autoComplete="off"
+        maxLength={100}
+        placeholder="Search movies by title"
+        className="h-14 w-full rounded-full bg-surface pr-12 pl-12 text-base text-zinc-100 ring-1 ring-white/10 outline-hidden placeholder:text-zinc-500 focus-visible:ring-2 focus-visible:ring-white/60"
+      />
+      {isPending && (
+        <span
+          aria-hidden
+          className="absolute top-1/2 right-5 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-zinc-600 border-t-zinc-200 motion-reduce:animate-none"
+        />
+      )}
+    </form>
+  );
+}

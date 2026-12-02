@@ -187,7 +187,7 @@ _(translated)_
 
 - **Empty backdrop:** if there's no backdrop but there is a poster, use the poster blurred and enlarged as the hero background. If there's neither, shrink the block so the title doesn't sit under 56vh of black.
 - **Cast without a photo:** a placeholder with the actor's initials on a `bg-surface` circle, instead of an empty slot.
-- **Back button on the detail:** "← Back" top left (visible text), `aria-label="Back to trending"`. Always goes to the last trending tab seen (`/` or `/week`), or `/` if none: a plain `<Link>` whose `href` is `/` on the server and the remembered tab on the client (`lastTrendingPath`, module state in `lib/navigation.ts`, recorded by `/` and `/week`; a full reload resets it). It never leaves the site and works without JS. **Trade-off:** it doesn't restore the scroll position (the browser's Back button does), and a full reload on the detail resets `lastTrendingPath`, so after `/week` → detail → reload, Back goes to `/` (expected for module state; verified in block 5). The detail doesn't read `searchParams`, so it stays static.
+- **Back button on the detail:** "← Back" top left (visible text). Always goes to the last list seen, a trending tab (`/`, `/week`) or a search (`/search?q=…` with the query as typed), or `/` if none: a plain `<Link>` whose `href` is `/` on the server and the remembered list on the client (`lastListPath`, module state in `lib/navigation.ts`, recorded by `/`, `/week` and `/search`; a full reload resets it). Its `aria-label` depends on the destination: "Back to trending" or "Back to search results" _(extended in block 6c)_. It never leaves the site and works without JS. **Trade-off:** it doesn't restore the scroll position (the browser's Back button does), and a full reload on the detail resets `lastTrendingPath`, so after `/week` → detail → reload, Back goes to `/` (expected for module state; verified in block 5). The detail doesn't read `searchParams`, so it stays static.
   - _How we got here (AI flagged both problems; decisions are the candidate's):_ the first version used `document.referrer` to decide on `router.back()`, but the referrer doesn't change on client-side navigation. The second used an in-app navigation flag + `router.back()`; the reviewer found, and it was reproduced, that direct entry → logo → browser Back → "← Back" left the site. Both mechanisms were dropped for a plain link.
 - **Trailer without JS:** the play control is an `<a href="https://www.youtube.com/watch?v={key}">`; with JS a plain click is intercepted to play inline (youtube-nocookie iframe) and focus moves to the iframe. Modified clicks keep the link.
 - **Verified in block 5:** `/week` → detail → "← Back" → `/week`.
@@ -229,3 +229,20 @@ _(translated)_
 **Implementation notes** _(AI, within this spec)_: `stripMarkdown`, `truncateAtWord`, `formatDate` and `safeHttpsUrl` live in a pure `lib/text.ts` (the providers link now uses the same `safeHttpsUrl`); dates are formatted in UTC so server rendering is deterministic; external avatars are limited to Gravatar hosts and loaded with `referrerPolicy="no-referrer"` (anything else falls back to initials, since an arbitrary host would be a tracking pixel on every visit); only the first ~2,000 characters of a review are processed for the excerpt; a missing `reviews` block logs `tmdb_subblock_dropped` (reason `absent`) like the other appended blocks. The image loader now accepts a rendition up to 10% narrower than requested, so a 40px avatar (next/image asks for 48) gets `w45` (5 KB) instead of `w185` (56 KB).
 
 **Image loader trade-off** _(rule kept global by the candidate: it applies the same to every image kind)_: slightly lighter images in exchange for minimal upscaling, at most ~11% (1/0.9), e.g. `w45` shown at 48px is ~7%.
+
+---
+
+## D16. Search (block 6c)
+
+**Origin:** Candidate. Architecture from DESIGN.md §1/§7 (dynamic `/search?q=`, URL state, debounced `router.replace` in `useTransition`, `<Suspense key={q}>`, `no-store`, validated `q`).
+
+_(translated)_
+
+- Input only on `/search`, with autofocus. In the header, a magnifier link to `/search`: "Search" on desktop, icon only on mobile, `aria-label="Search"`.
+- Same poster grid, without ranking. First TMDB page only, with "Showing 20 of {total} results" when there are more. "Load more" → Next steps.
+- States: under 2 characters there's no request and the page shows "Search for a movie by title."; no results: "No movies found for “{q}”."; TMDB failure: `app/search/error.tsx` with "Search is unavailable right now." and "Try again". The result count is announced with `aria-live="polite"`.
+- Without JS: `<form method="get" action="/search">` with `<input type="search" name="q">`. With JS: 300 ms debounce, `router.replace` inside `useTransition`. The URL keeps what the user typed; trim + lowercase only when calling TMDB.
+- Back from a result returns to the same search (D13).
+- `robots: noindex` on `/search`, so result pages aren't indexed.
+
+**Implementation notes** _(AI, within this spec)_: "Try again" calls `retry()`, not `reset()`: in Next 16.3+ `reset()` re-renders without re-fetching, so TMDB wouldn't be called again (same as the detail's `error.tsx`). The live region lives outside the Suspense boundary and results write into it, because a region mounted together with its text is often not announced. Trending and search share one list parser (same §4 rules: drop + log invalid items, none valid → throw). To fit logo, tabs and the search icon at 320 px, tabs and logo are slightly smaller below 360 px (measured: no overflow at 320/360/390/768).

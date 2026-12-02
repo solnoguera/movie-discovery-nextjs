@@ -12,7 +12,8 @@ export function PosterCard({
   rank,
 }: {
   movie: MovieSummary;
-  rank: number;
+  /** Trending position; omitted in search results (no ranking). */
+  rank?: number;
 }) {
   return (
     <Link
@@ -29,16 +30,20 @@ export function PosterCard({
           className="object-cover"
         />
         {/* Top scrim keeps the rank and rating legible on light posters. */}
-        <div
-          aria-hidden
-          className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/60 to-transparent"
-        />
-        <span
-          aria-hidden
-          className="absolute top-1.5 left-2.5 font-display text-3xl leading-none text-white/85 [text-shadow:0_1px_8px_rgb(0_0_0/0.7)]"
-        >
-          {rank}
-        </span>
+        {(rank !== undefined || movie.rating) && (
+          <div
+            aria-hidden
+            className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/60 to-transparent"
+          />
+        )}
+        {rank !== undefined && (
+          <span
+            aria-hidden
+            className="absolute top-1.5 left-2.5 font-display text-3xl leading-none text-white/85 [text-shadow:0_1px_8px_rgb(0_0_0/0.7)]"
+          >
+            {rank}
+          </span>
+        )}
         {movie.rating && (
           <RatingValue
             aria-hidden
@@ -50,7 +55,7 @@ export function PosterCard({
       {/* Accessible name reads "Rank 2, Title, 2026, rated 8.4 out of 10":
           the visual rank and rating badges above are aria-hidden. */}
       <h2 className="mt-3 line-clamp-1 text-sm font-medium text-zinc-100 group-hover:text-white">
-        <span className="sr-only">Rank {rank}, </span>
+        {rank !== undefined && <span className="sr-only">Rank {rank}, </span>}
         {movie.title}
       </h2>
       <p className="mt-0.5 text-xs text-zinc-400">

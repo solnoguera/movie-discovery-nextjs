@@ -27,7 +27,7 @@ export function TrendingTabs() {
               <Link
                 href={tab.href}
                 aria-current={current ? "page" : undefined}
-                className={`block rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-white/70 ${
+                className={`block rounded-full px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-white/70 sm:px-3.5 sm:text-sm ${
                   current
                     ? "bg-accent text-bg forced-colors:underline forced-colors:underline-offset-4"
                     : "text-zinc-100 hover:text-white"

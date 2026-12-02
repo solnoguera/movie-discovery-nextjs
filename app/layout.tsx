@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Instrument_Serif } from "next/font/google";
 import Link from "next/link";
+import { SearchLink } from "@/components/SearchLink";
 import { TrendingTabs } from "@/components/TrendingTabs";
 import "./globals.css";
 
@@ -28,14 +29,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col bg-bg font-sans">
         <header className="absolute inset-x-0 top-0 z-20">
-          <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-3 px-5 py-5 sm:px-8">
+          <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-2 px-4 py-5 min-[360px]:px-5 sm:gap-3 sm:px-8">
             <Link
               href="/"
-              className="rounded font-display text-xl tracking-tight whitespace-nowrap text-zinc-50 outline-hidden focus-visible:ring-2 focus-visible:ring-white/60 sm:text-2xl"
+              className="rounded font-display text-lg tracking-tight whitespace-nowrap text-zinc-50 outline-hidden focus-visible:ring-2 focus-visible:ring-white/60 min-[360px]:text-xl sm:text-2xl"
             >
               Movie Discovery
             </Link>
-            <TrendingTabs />
+            <div className="flex items-center gap-1.5 sm:gap-3">
+              <TrendingTabs />
+              <SearchLink />
+            </div>
           </div>
         </header>
         <div className="flex-1">{children}</div>

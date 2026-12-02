@@ -278,6 +278,7 @@ _(This describes the full design. Only the US-only part is shipped; the rest is 
 
 - Region selector and provider payload normalization (§5).
 - Per-IP rate limiting in middleware (§1); it can also reject invalid `/movie/` id formats before they reach ISR (D7).
+- Search "Load more" (pages after the first; D16).
 - Metrics (Vercel Analytics / Speed Insights).
 - tRPC, once the client needs to read or mutate data (§1).
 - Postgres, with user data (e.g. a watchlist synced across devices).

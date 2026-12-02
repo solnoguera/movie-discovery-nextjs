@@ -96,3 +96,27 @@ describe("getMovie (DESIGN §2): reviews second request wiring", () => {
     await expect(getMovie("554")).rejects.toThrow(TmdbUpstreamError);
   });
 });
+
+describe("searchMovies (D16): first page, never cached", () => {
+  it("normalizes the query for TMDB and requests it with cache: no-store", async () => {
+    tmdbFetch.mockResolvedValueOnce({
+      found: true,
+      body: { results: [], total_results: 0 },
+    });
+    const { searchMovies } = await import("./index");
+    await searchMovies("  Fight Club ");
+    expect(tmdbFetch.mock.calls[0][0]).toMatchObject({
+      path: "/search/movie",
+      params: { query: "fight club", page: "1", include_adult: "false" },
+      init: { cache: "no-store" },
+    });
+  });
+
+  it("a TMDB failure throws (app/search/error.tsx)", async () => {
+    tmdbFetch.mockRejectedValueOnce(
+      new TmdbUpstreamError(503, "http_error", "TMDB responded with 503"),
+    );
+    const { searchMovies } = await import("./index");
+    await expect(searchMovies("fight club")).rejects.toThrow(TmdbUpstreamError);
+  });
+});
