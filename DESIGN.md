@@ -1,5 +1,7 @@
 # DESIGN.md — TMDB Movie Discovery (Ordinal take-home)
 
+> **TL;DR.** Next.js Server Components call TMDB from a `server-only` module, with no API of our own. `/` and `/week` are static with ISR (1 h), movie pages are generated on first visit (ISR 6 h) and search is dynamic and uncached. TMDB responses are classified before caching (an upstream error is never cached) and validated with zod into domain types, so a broken sub-block degrades to empty instead of breaking the page. Shipped scope and later revisions are recorded in [DECISIONS.md](./DECISIONS.md).
+
 Design brief written before coding. Each decision opens with my rationale, then the choice, the main alternative I dropped and the known limitations. Anything marked **Next step** is designed here but not part of the shipped version.
 
 **Stack:** Next.js (App Router), React, TypeScript, Tailwind, zod, Vercel.
