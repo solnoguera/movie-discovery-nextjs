@@ -3,8 +3,8 @@
 // pure classifyResponse (DECISIONS.md D10).
 import "server-only";
 import { env } from "./env";
-import { classifyResponse, TmdbUpstreamError } from "./classify";
-import { logError } from "./log";
+import { classifyResponse, isTimeout, TmdbUpstreamError } from "./classify";
+import { logTmdbError } from "./log";
 
 const API_BASE = "https://api.themoviedb.org/3";
 const TIMEOUT_MS = 8000;
@@ -54,19 +54,24 @@ export async function tmdbFetch({
     try {
       return { found: true, body: await response.json() };
     } catch (cause) {
-      // A 200 with an unreadable body is an upstream failure, not data.
-      throw new TmdbUpstreamError(
-        response.status,
-        "TMDB returned invalid JSON",
-        { cause },
-      );
+      // A 200 with an unreadable body is an upstream failure, not data. The
+      // timeout signal also covers the body read, so tell the two apart.
+      throw isTimeout(cause)
+        ? new TmdbUpstreamError(
+            response.status,
+            "timeout",
+            "TMDB body read timed out",
+            { cause },
+          )
+        : new TmdbUpstreamError(
+            response.status,
+            "invalid_json",
+            "TMDB returned invalid JSON",
+            { cause },
+          );
     }
   } catch (error) {
-    logError("tmdb_error", {
-      status: error instanceof TmdbUpstreamError ? error.status : null,
-      path,
-      route,
-    });
+    logTmdbError(error, { path, route });
     throw error;
   }
 }

@@ -37,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         </header>
         <div className="flex-1">{children}</div>
-        <footer className="mx-auto w-full max-w-[1400px] px-5 py-10 text-xs text-zinc-500 sm:px-8">
+        <footer className="mx-auto w-full max-w-[1400px] px-5 py-10 text-xs text-zinc-400 sm:px-8">
           This product uses the{" "}
           <a
             href="https://www.themoviedb.org"

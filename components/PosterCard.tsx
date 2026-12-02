@@ -20,10 +20,11 @@ export function PosterCard({
       className="group block rounded-md outline-none"
     >
       <div className="bg-surface relative aspect-[2/3] overflow-hidden rounded-md ring-white/40 transition duration-300 ease-out group-hover:scale-[1.03] group-hover:ring-1 group-focus-visible:scale-[1.03] group-focus-visible:ring-2 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
+        {/* Decorative: the heading below names the link. */}
         <TmdbImage
           src={movie.posterUrl}
           kind="poster"
-          alt={`${movie.title} poster`}
+          alt=""
           sizes={POSTER_SIZES}
           className="object-cover"
         />
@@ -33,22 +34,33 @@ export function PosterCard({
           className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/60 to-transparent"
         />
         <span
-          aria-label={`Rank ${rank}`}
+          aria-hidden
           className="font-display absolute top-1.5 left-2.5 text-3xl leading-none text-white/85 [text-shadow:0_1px_8px_rgb(0_0_0/0.7)]"
         >
           {rank}
         </span>
         {movie.rating && (
           <RatingValue
+            aria-hidden
             rating={movie.rating}
             className="absolute top-2 right-2 rounded-full bg-black/65 px-2 py-0.5 text-xs font-medium text-zinc-100 backdrop-blur-sm"
           />
         )}
       </div>
+      {/* Accessible name reads "Rank 2, Title, 2026, rated 8.4 out of 10":
+          the visual rank and rating badges above are aria-hidden. */}
       <h2 className="mt-3 line-clamp-1 text-sm font-medium text-zinc-100 group-hover:text-white">
+        <span className="sr-only">Rank {rank}, </span>
         {movie.title}
       </h2>
-      <p className="mt-0.5 text-xs text-zinc-500">{movie.year ?? "TBA"}</p>
+      <p className="mt-0.5 text-xs text-zinc-400">
+        {movie.year ?? "TBA"}
+        <span className="sr-only">
+          {movie.rating
+            ? `, rated ${movie.rating.average.toFixed(1)} out of 10`
+            : ", no ratings yet"}
+        </span>
+      </p>
     </Link>
   );
 }

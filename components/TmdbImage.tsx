@@ -23,7 +23,8 @@ type TmdbImageProps = {
   preload?: boolean;
 };
 
-/** Fills its (positioned) parent. A null src or a broken URL renders the same placeholder. */
+/** Fills its (positioned) parent. A null src or a broken URL renders the same
+ *  placeholder. Pass `alt=""` when the surrounding link/heading already names it. */
 export function TmdbImage({
   src,
   kind,
@@ -52,14 +53,17 @@ export function TmdbImage({
   );
 }
 
+/** Decorative (`alt=""`) images get a hidden placeholder, as the image would be. */
 function ImagePlaceholder({ kind, label }: { kind: ImageKind; label: string }) {
   if (kind === "backdrop") {
     return <div aria-hidden className="bg-surface absolute inset-0" />;
   }
+  const a11y = label
+    ? { role: "img", "aria-label": label }
+    : { "aria-hidden": true };
   return (
     <div
-      role="img"
-      aria-label={label}
+      {...a11y}
       className="bg-surface absolute inset-0 flex items-center justify-center text-zinc-600"
     >
       <svg

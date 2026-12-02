@@ -8,14 +8,35 @@ export type FetchOutcome =
 
 export type Classification = "ok" | "not_found";
 
+/** Machine-readable cause, logged as `reason` (D6). */
+export type UpstreamReason =
+  | "timeout"
+  | "network_error"
+  | "http_error"
+  | "invalid_json"
+  | "endpoint_not_found"
+  | "unexpected_shape"
+  | "no_valid_items";
+
 export class TmdbUpstreamError extends Error {
   readonly status: number | null;
+  readonly reason: UpstreamReason;
 
-  constructor(status: number | null, message: string, options?: ErrorOptions) {
+  constructor(
+    status: number | null,
+    reason: UpstreamReason,
+    message: string,
+    options?: ErrorOptions,
+  ) {
     super(message, options);
     this.name = "TmdbUpstreamError";
     this.status = status;
+    this.reason = reason;
   }
+}
+
+export function isTimeout(cause: unknown): boolean {
+  return cause instanceof Error && cause.name === "TimeoutError";
 }
 
 /**
@@ -25,12 +46,20 @@ export class TmdbUpstreamError extends Error {
  */
 export function classifyResponse(outcome: FetchOutcome): Classification {
   if (outcome.kind === "network_error") {
-    throw new TmdbUpstreamError(null, "TMDB network error", {
-      cause: outcome.cause,
-    });
+    const timeout = isTimeout(outcome.cause);
+    throw new TmdbUpstreamError(
+      null,
+      timeout ? "timeout" : "network_error",
+      timeout ? "TMDB request timed out" : "TMDB network error",
+      { cause: outcome.cause },
+    );
   }
   const { status } = outcome;
   if (status >= 200 && status < 300) return "ok";
   if (status === 404) return "not_found";
-  throw new TmdbUpstreamError(status, `TMDB responded with ${status}`);
+  throw new TmdbUpstreamError(
+    status,
+    "http_error",
+    `TMDB responded with ${status}`,
+  );
 }

@@ -14,13 +14,23 @@ const SIZES: Record<ImageKind, readonly number[]> = {
   profile: [45, 185],
 };
 
+// Backdrops never fall back to `original`: it's often 3840px and several MB,
+// and the hero backdrop is the LCP image. w1280 is sharp enough full-bleed
+// under a gradient. Posters and profiles keep `original` as the last resort.
+const ALLOW_ORIGINAL: Record<ImageKind, boolean> = {
+  poster: true,
+  backdrop: false,
+  profile: true,
+};
+
 /** Domain URL for a TMDB path: the original rendition, or null. */
 export function tmdbImageUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   return `${IMAGE_BASE}/original${path.startsWith("/") ? path : `/${path}`}`;
 }
 
-/** Smallest TMDB rendition at least `width` wide; `original` above the largest. */
+/** Smallest TMDB rendition at least `width` wide. Above the largest: `original`,
+ *  or the largest rendition for kinds that don't allow it. */
 export function tmdbSizedUrl(
   src: string,
   kind: ImageKind,
@@ -28,6 +38,9 @@ export function tmdbSizedUrl(
 ): string {
   if (!src.startsWith(IMAGE_BASE) || !src.includes(ORIGINAL_SEGMENT))
     return src;
-  const size = SIZES[kind].find((w) => w >= width);
-  return src.replace(ORIGINAL_SEGMENT, size ? `/w${size}/` : ORIGINAL_SEGMENT);
+  const sizes = SIZES[kind];
+  const size =
+    sizes.find((w) => w >= width) ??
+    (ALLOW_ORIGINAL[kind] ? null : sizes.at(-1));
+  return size ? src.replace(ORIGINAL_SEGMENT, `/w${size}/`) : src;
 }

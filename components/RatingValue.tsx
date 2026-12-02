@@ -1,15 +1,20 @@
 import type { Rating } from "@/lib/tmdb/types";
 
+type RatingValueProps = {
+  rating: Rating;
+  className?: string;
+  "aria-hidden"?: boolean;
+};
+
 /** Amber star + one-decimal average. Callers decide what to show for null. */
 export function RatingValue({
   rating,
   className = "",
-}: {
-  rating: Rating;
-  className?: string;
-}) {
+  ...rest
+}: RatingValueProps) {
   return (
     <span
+      {...rest}
       className={`inline-flex items-center gap-1 tabular-nums ${className}`}
     >
       <svg viewBox="0 0 20 20" className="fill-accent h-3.5 w-3.5" aria-hidden>

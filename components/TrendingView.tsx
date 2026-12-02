@@ -27,7 +27,10 @@ export function TrendingView({
           aria-label="More trending movies"
           className="mx-auto max-w-[1400px] px-5 pt-4 pb-8 sm:px-8"
         >
-          <ol className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          <ol
+            start={2}
+            className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+          >
             {rest.map((movie, i) => (
               <li key={movie.id}>
                 <PosterCard movie={movie} rank={i + 2} />
