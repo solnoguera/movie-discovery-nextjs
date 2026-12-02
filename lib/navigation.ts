@@ -1,15 +1,16 @@
-// In-app navigation flag for the detail page's Back button (D13).
-// Module state, not sessionStorage: a full reload re-evaluates the module and
-// resets it, which is exactly "the visitor didn't arrive by navigating here".
-// Exposed through functions because importers can't reassign an exported `let`.
+// Last trending tab the visitor saw, for the detail page's Back link (D13).
+// Module state: survives client-side navigation, resets on a full reload
+// (then Back goes to "/"). Exposed through functions because importers can't
+// reassign an exported `let`.
 
-let inAppHistory = false;
+export type TrendingPath = "/" | "/week";
 
-/** Called by NavigationTracker when the pathname changes after first load. */
-export function markInAppNavigation(): void {
-  inAppHistory = true;
+let lastTrendingPath: TrendingPath = "/";
+
+export function setLastTrendingPath(path: TrendingPath): void {
+  lastTrendingPath = path;
 }
 
-export function hasInAppHistory(): boolean {
-  return inAppHistory;
+export function getLastTrendingPath(): TrendingPath {
+  return lastTrendingPath;
 }

@@ -170,7 +170,8 @@ const MovieId = z.string().regex(MOVIE_ID_PATTERN).transform(Number);
 
 - **A 5xx must never be returned as data,** or ISR would cache a broken page.
 - Invalid ids (not matching `/^[1-9]\d{0,7}$/`) return `notFound()` without calling TMDB. Each distinct path under `/movie/` still creates a small 404 entry in the ISR cache, the same as valid-format ids that don't exist. Accepted limitation; the fix for both is IP rate limiting in middleware (Next steps), which can also reject invalid formats there. (DECISIONS.md D7)
-- `loading.tsx` with skeletons. Broken image URLs → same placeholder as a `null` path (`onError` in `TmdbImage`).
+- **No `loading.tsx` on `/movie/[id]`** _(revised in block 3)_. With ISR almost every visit is already-generated HTML, and `<Link>` prefetch covers navigation from the home. The skeleton only helped the first uncached render, and in exchange it made the content depend on JS: with a `loading.tsx` the page is wrapped in `<Suspense>`, the cached HTML ships the skeleton visible and the real content in a hidden block that an inline script swaps in. Trade-off accepted: the first visit to an uncached movie waits for TMDB with no skeleton.
+- Broken image URLs → same placeholder as a `null` path (`onError` in `TmdbImage`).
 
 **Alternatives dropped**
 

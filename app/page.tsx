@@ -7,5 +7,7 @@ export const revalidate = 3600;
 
 export default async function Home() {
   const movies = await getTrending("day");
-  return <TrendingView movies={movies} heroLabel="#1 trending today" />;
+  return (
+    <TrendingView movies={movies} heroLabel="#1 trending today" path="/" />
+  );
 }
