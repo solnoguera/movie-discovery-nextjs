@@ -59,7 +59,7 @@ export function generateStaticParams() {
 }
 ```
 
-- Detail = one request, plus a second one for reviews only when there are more than 20 (TMDB returns them oldest-first). With ISR it runs at most once per movie every 6 h. _(Revised in block 6b; candidate decision, see D15.)_
+- Detail = one request, plus a second one for reviews only when there are more than 20 (TMDB returns them oldest-first). With ISR it runs at most once per regeneration (every 6 h while TMDB responds). _(Revised in block 6b; candidate decision, see D15.)_
   Main: `GET /movie/{id}?append_to_response=videos,credits,watch/providers,reviews&language=en-US&include_video_language=en`
   Reviews, only if `total_pages > 1`: `GET /movie/{id}/reviews?page={total_pages}` (plus the previous page, in parallel, when the last one has fewer than 3). If it fails, page 1 is used and `reviews_latest_failed` is logged.
 - Static and ISR pages must not read `cookies()`, `headers()` or `searchParams`. Any of those makes the route dynamic.
@@ -164,13 +164,14 @@ const MovieId = z.string().regex(MOVIE_ID_PATTERN).transform(Number);
 
 **Choice**
 
-| TMDB response                  | `lib/tmdb` does                              | Result                                                                                                        | Cached? |
-| ------------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------- |
-| 200                            | Returns data                                 | Normal page                                                                                                   | Yes     |
-| 404                            | Page calls `notFound()`                      | "Movie not found"                                                                                             | Yes     |
-| 5xx, 429, network              | Throws                                       | `error.tsx` ("We couldn't load this movie" + Try again → `retry()`, Next 16.3+ name for re-fetch + re-render) | No      |
-| Trending has items, none valid | Throws (contract changed)                    | ISR keeps the last good home                                                                                  | No      |
-| Trending is truly empty        | Empty state ("No trending movies right now") | —                                                                                                             | Yes     |
+| TMDB response                                | `lib/tmdb` does                                             | Result                                                                                                        | Cached?         |
+| -------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------- |
+| 200                                          | Returns data                                                | Normal page                                                                                                   | Yes             |
+| 404                                          | Page calls `notFound()`                                     | "Movie not found"                                                                                             | Yes             |
+| 5xx, 429, network                            | Throws                                                      | `error.tsx` ("We couldn't load this movie" + Try again → `retry()`, Next 16.3+ name for re-fetch + re-render) | No              |
+| Trending has items, none valid               | Throws (contract changed)                                   | ISR keeps the last good home                                                                                  | No              |
+| Trending is truly empty                      | Empty state ("No trending movies right now")                | —                                                                                                             | Yes             |
+| Secondary reviews request: 5xx, 429, timeout | Degrades to page-1 reviews and logs `tmdb_subblock_dropped` | Normal page, older reviews shown as the latest                                                                | Yes (up to 6 h) |
 
 - **A 5xx must never be returned as data,** or ISR would cache a broken page.
 - Invalid ids (not matching `/^[1-9]\d{0,7}$/`) return `notFound()` without calling TMDB. Each distinct path under `/movie/` still creates a small 404 entry in the ISR cache, the same as valid-format ids that don't exist. Accepted limitation; the fix for both is IP rate limiting in middleware (Next steps), which can also reject invalid formats there. (DECISIONS.md D7)
@@ -186,6 +187,7 @@ const MovieId = z.string().regex(MOVIE_ID_PATTERN).transform(Number);
 - The build depends on TMDB being up (for `/` and `/week`). Accepted: a failed build means the previous deploy stays live, not a broken site.
 - A movie nobody has visited can't be shown while TMDB is down.
 - Each distinct path under `/movie/` (invalid ids and valid-format ids that don't exist) creates a small 404 entry in the ISR cache. Fix: IP rate limiting in middleware (Next steps), which can also reject invalid formats (D7).
+- If the secondary reviews request fails, the page can show older reviews as the latest until the next regeneration (≤ 6 h). Accepted: it's a secondary block and nothing breaks.
 
 ---
 
