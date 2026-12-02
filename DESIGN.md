@@ -59,9 +59,9 @@ export function generateStaticParams() {
 }
 ```
 
-- Detail = **one** request:
-  `GET /movie/{id}?append_to_response=videos,credits,watch/providers,reviews&language=en-US&include_video_language=en`
-  (`reviews` is added in block 6b).
+- Detail = one request, plus a second one for reviews only when there are more than 20 (TMDB returns them oldest-first). With ISR it runs at most once per movie every 6 h. _(Revised in block 6b; candidate decision, see D15.)_
+  Main: `GET /movie/{id}?append_to_response=videos,credits,watch/providers,reviews&language=en-US&include_video_language=en`
+  Reviews, only if `total_pages > 1`: `GET /movie/{id}/reviews?page={total_pages}` (plus the previous page, in parallel, when the last one has fewer than 3). If it fails, page 1 is used and `reviews_latest_failed` is logged.
 - Static and ISR pages must not read `cookies()`, `headers()` or `searchParams`. Any of those makes the route dynamic.
 - Check in the `next build` output that `/` and `/week` show as static (○).
 
@@ -89,22 +89,23 @@ export function generateStaticParams() {
 
 **Rule:** Only modules that touch the token or env are server-only (`client.ts`, `index.ts`, `env.ts`); parsing, classification, mappers and image URLs are pure modules, testable in isolation and safe to import from the client.
 
-| Module         | Contents                                                                                                                                                                  | Kind          | Imported by                   |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ----------------------------- |
-| `env.ts`       | zod check of `TMDB_READ_TOKEN` at module load                                                                                                                             | `server-only` | `client.ts`                   |
-| `client.ts`    | fetch wrapper: Bearer token, timeout, structured error log                                                                                                                | `server-only` | `index.ts`                    |
-| `index.ts`     | Public functions with validated input: `getTrending(window)`, `getMovie(id)`, `searchMovies(q)`                                                                           | `server-only` | Pages                         |
-| `classify.ts`  | `classifyResponse`: 2xx / 404 / throw                                                                                                                                     | Pure          | `client.ts`, tests            |
-| `schemas.ts`   | zod schemas for raw TMDB responses, only the fields used                                                                                                                  | Pure          | parsers                       |
-| `trending.ts`  | `parseTrendingBody`: per-item validation, drop + log, "none valid → throw"                                                                                                | Pure          | `index.ts`, tests             |
-| `movie.ts`     | `parseMovieBody`: root id/title required; videos, credits, genres, watch/providers degrade to empty (logged when invalid, all items fail, or an appended block is absent) | Pure          | `index.ts`, tests             |
-| `providers.ts` | `parseUsProviders`: US only, five groups (D14)                                                                                                                            | Pure          | `movie.ts`, tests             |
-| `reviews.ts`   | `parseReviews`: 3 most recent, plain-text excerpts, avatars (D15)                                                                                                         | Pure          | `movie.ts`, tests             |
-| `validate.ts`  | `validItems`: keep valid items, flag "all invalid"                                                                                                                        | Pure          | parsers                       |
-| `mappers.ts`   | Shared field rules: dates, year, rating, list item → `MovieSummary`                                                                                                       | Pure          | parsers, tests                |
-| `trailer.ts`   | `pickTrailer` (rules below)                                                                                                                                               | Pure          | `movie.ts`, tests             |
-| `images.ts`    | TMDB image URLs and width → rendition mapping                                                                                                                             | Pure          | mappers, `TmdbImage` (client) |
-| `types.ts`     | Domain types                                                                                                                                                              | Pure (types)  | everywhere                    |
+| Module              | Contents                                                                                                                                                                  | Kind          | Imported by                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ----------------------------- |
+| `env.ts`            | zod check of `TMDB_READ_TOKEN` at module load                                                                                                                             | `server-only` | `client.ts`                   |
+| `client.ts`         | fetch wrapper: Bearer token, timeout, structured error log                                                                                                                | `server-only` | `index.ts`                    |
+| `index.ts`          | Public functions with validated input: `getTrending(window)`, `getMovie(id)`, `searchMovies(q)`                                                                           | `server-only` | Pages                         |
+| `classify.ts`       | `classifyResponse`: 2xx / 404 / throw                                                                                                                                     | Pure          | `client.ts`, tests            |
+| `schemas.ts`        | zod schemas for raw TMDB responses, only the fields used                                                                                                                  | Pure          | parsers                       |
+| `trending.ts`       | `parseTrendingBody`: per-item validation, drop + log, "none valid → throw"                                                                                                | Pure          | `index.ts`, tests             |
+| `movie.ts`          | `parseMovieBody`: root id/title required; videos, credits, genres, watch/providers degrade to empty (logged when invalid, all items fail, or an appended block is absent) | Pure          | `index.ts`, tests             |
+| `providers.ts`      | `parseUsProviders`: US only, five groups (D14)                                                                                                                            | Pure          | `movie.ts`, tests             |
+| `reviews.ts`        | `parseReviews`: 3 most recent, plain-text excerpts, avatars (D15)                                                                                                         | Pure          | `movie.ts`, tests             |
+| `latest-reviews.ts` | Which review pages to fetch and the merge; fetcher injected (D15)                                                                                                         | Pure          | `index.ts`, tests             |
+| `validate.ts`       | `validItems`: keep valid items, flag "all invalid"                                                                                                                        | Pure          | parsers                       |
+| `mappers.ts`        | Shared field rules: dates, year, rating, list item → `MovieSummary`                                                                                                       | Pure          | parsers, tests                |
+| `trailer.ts`        | `pickTrailer` (rules below)                                                                                                                                               | Pure          | `movie.ts`, tests             |
+| `images.ts`         | TMDB image URLs and width → rendition mapping                                                                                                                             | Pure          | mappers, `TmdbImage` (client) |
+| `types.ts`          | Domain types                                                                                                                                                              | Pure (types)  | everywhere                    |
 
 Components only know domain types. They never see `poster_path`; the image base URL lives in `images.ts`, used only by the mappers and the `TmdbImage` loader.
 

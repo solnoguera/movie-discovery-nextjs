@@ -4,7 +4,8 @@ import { cache } from "react";
 import { z } from "zod";
 import { tmdbFetch } from "./client";
 import { TmdbUpstreamError } from "./classify";
-import { logTmdbError } from "./log";
+import { withLatestReviews } from "./latest-reviews";
+import { logTmdbError, logWarn } from "./log";
 import { parseMovieBody } from "./movie";
 import { MovieIdSchema } from "./schemas";
 import { parseTrendingBody } from "./trending";
@@ -63,11 +64,52 @@ export const getMovie = cache(
     });
     if (!result.found) return null;
 
+    // Second request only when there are > 20 reviews (TMDB returns them
+    // oldest-first). With ISR it runs at most once per movie every 6 h.
+    const body =
+      typeof result.body === "object" &&
+      result.body !== null &&
+      "reviews" in result.body
+        ? {
+            ...result.body,
+            reviews: await withLatestReviews(
+              result.body.reviews,
+              (page) => fetchReviewsPage(id.data, page),
+              () =>
+                logWarn("tmdb_subblock_dropped", {
+                  id: id.data,
+                  block: "reviews",
+                  reason: "reviews_latest_failed",
+                  ...ctx,
+                }),
+            ),
+          }
+        : result.body;
+
     try {
-      return parseMovieBody(result.body, ctx);
+      return parseMovieBody(body, ctx);
     } catch (error) {
       logTmdbError(error, ctx);
       throw error;
     }
   },
 );
+
+async function fetchReviewsPage(
+  movieId: number,
+  page: number,
+): Promise<unknown> {
+  const result = await tmdbFetch({
+    path: `/movie/${movieId}/reviews`,
+    params: { language: "en-US", page: String(page) },
+    route: "movie_reviews",
+  });
+  if (!result.found) {
+    throw new TmdbUpstreamError(
+      404,
+      "endpoint_not_found",
+      "Reviews page not found",
+    );
+  }
+  return result.body;
+}

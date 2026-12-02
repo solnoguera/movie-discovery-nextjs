@@ -220,6 +220,7 @@ _(translated)_
 - Content as plain text, no markdown library: basic syntax (`**`, `_`, `[x](url)`, multiple line breaks) is stripped and the rest is rendered as text. React escapes it, so there's no injection risk and no extra dependency.
 - Excerpt of ~300 characters, cut on a word boundary, with "…". "Read more" goes to the review's URL on TMDB, validated as https like the providers link.
 - The 3 most recent by `created_at` (TMDB returns them oldest first).
+  - _Amended (Candidate, prompted by the reviewer: with > 20 reviews, page 1 only held the oldest ones; Endgame showed 2019 reviews as "most recent")_ _(translated)_: a second request only when needed. If `total_pages > 1`, fetch the last page; if it holds fewer than 3 reviews (`total_results - 20 * (total_pages - 1)`), also the previous one, in parallel, unless it's page 1 (already here). If the secondary request fails, don't throw: log `tmdb_subblock_dropped` with `reason: "reviews_latest_failed"` and show the 3 most recent from page 1. The main content can't go down because of reviews. Verified: Endgame now shows Oct 12, 2026 · Jan 14, 2026 · Feb 26, 2024.
 - Avatar: an `avatar_path` like `"/https://secure.gravatar.com/…"` drops the leading slash and is used as an external URL; otherwise it goes through `TmdbImage`; no avatar → initials, as in the cast.
 - `author_details.rating` can be null: then it isn't shown, never "0".
 - Dates in en-US ("Oct 15, 2024").
