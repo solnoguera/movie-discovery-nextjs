@@ -79,7 +79,13 @@ describe("parseMovieBody (DESIGN §4): sub-blocks degrade to empty, never silent
   it("absent appended blocks degrade to empty without failing the detail, and are logged", () => {
     const logs = warnings();
     const body: Record<string, unknown> = detailBody();
-    for (const key of ["videos", "credits", "genres", "watch/providers"])
+    for (const key of [
+      "videos",
+      "credits",
+      "genres",
+      "watch/providers",
+      "reviews",
+    ])
       delete body[key];
     const movie = parseMovieBody(body, ctx);
     expect(movie).toMatchObject({
@@ -92,7 +98,7 @@ describe("parseMovieBody (DESIGN §4): sub-blocks degrade to empty, never silent
     const absent = logs()
       .filter((l) => l.reason === "absent")
       .map((l) => l.block);
-    expect(absent).toEqual(["videos", "credits", "watch/providers"]);
+    expect(absent).toEqual(["videos", "credits", "watch/providers", "reviews"]);
   });
 
   it("one invalid genre doesn't wipe the others", () => {

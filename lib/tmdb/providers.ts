@@ -1,6 +1,7 @@
 // Pure: watch/providers → US-only domain object (DESIGN.md §5, D14). Only
 // results.US is read; every other region is dropped here, so it never reaches
 // the page or the RSC payload.
+import { safeHttpsUrl } from "@/lib/text";
 import { tmdbImageUrl } from "./images";
 import {
   ProviderSchema,
@@ -55,16 +56,6 @@ function toProviders(group: unknown, onInvalid: () => void): Provider[] {
   return [...byName.values()];
 }
 
-/** Only https links leave TMDB's data as an href (no javascript: URLs). */
-function safeLink(link: string | null | undefined): string | null {
-  if (!link) return null;
-  try {
-    return new URL(link).protocol === "https:" ? link : null;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * null when there's no US data (absent block, no US entry, or all five groups
  * empty): only then the page says "Not available to stream in the US."
@@ -90,7 +81,7 @@ export function parseUsProviders(
   }
 
   const providers: WatchProviders = {
-    link: safeLink(us.data.link),
+    link: safeHttpsUrl(us.data.link),
     stream: [],
     free: [],
     ads: [],

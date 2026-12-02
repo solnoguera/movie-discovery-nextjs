@@ -16,11 +16,17 @@ import {
   type RawVideo,
 } from "./schemas";
 import { parseUsProviders } from "./providers";
+import { parseReviews } from "./reviews";
 import { pickTrailer } from "./trailer";
 import { validItems } from "./validate";
 import type { CastMember, MovieDetail } from "./types";
 
-const APPENDED_BLOCKS = ["videos", "credits", "watch/providers"] as const;
+const APPENDED_BLOCKS = [
+  "videos",
+  "credits",
+  "watch/providers",
+  "reviews",
+] as const;
 
 /** Top-billed cast shown on the page. */
 export const CAST_LIMIT = 12;
@@ -80,6 +86,7 @@ export function parseMovieBody(body: unknown, ctx: LogContext): MovieDetail {
     watchProviders: parseUsProviders(raw["watch/providers"], () =>
       warn("watch/providers"),
     ),
+    reviews: parseReviews(raw.reviews, raw.id, () => warn("reviews")),
   };
 }
 

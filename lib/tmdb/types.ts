@@ -50,6 +50,31 @@ export type WatchProviders = {
   buy: Provider[];
 };
 
+export type ReviewAvatar = { kind: "tmdb" | "external"; url: string } | null;
+
+export type Review = {
+  id: string;
+  author: string;
+  /** TMDB image (via TmdbImage) or an external https URL (gravatar). */
+  avatar: ReviewAvatar;
+  /** null when the author didn't rate: hidden, never shown as 0. */
+  rating: number | null;
+  /** "Oct 15, 2024", or null if created_at is invalid. */
+  date: string | null;
+  /** Plain text, markdown stripped, truncated at a word boundary. */
+  excerpt: string;
+  truncated: boolean;
+  /** The review on TMDB ("Read more"), https only. */
+  url: string | null;
+};
+
+export type Reviews = {
+  items: Review[];
+  total: number;
+  /** TMDB's reviews page for the movie ("See all {total} reviews on TMDB"). */
+  allUrl: string;
+};
+
 export type MovieDetail = MovieSummary & {
   /** Only set when it differs from `title` (shown as a subtitle). */
   originalTitle: string | null;
@@ -63,4 +88,5 @@ export type MovieDetail = MovieSummary & {
   cast: CastMember[];
   trailer: Trailer | null;
   watchProviders: WatchProviders | null;
+  reviews: Reviews;
 };

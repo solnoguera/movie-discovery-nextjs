@@ -60,7 +60,7 @@ export function generateStaticParams() {
 ```
 
 - Detail = **one** request:
-  `GET /movie/{id}?append_to_response=videos,credits,watch/providers&language=en-US&include_video_language=en`
+  `GET /movie/{id}?append_to_response=videos,credits,watch/providers,reviews&language=en-US&include_video_language=en`
   (`reviews` is added in block 6b).
 - Static and ISR pages must not read `cookies()`, `headers()` or `searchParams`. Any of those makes the route dynamic.
 - Check in the `next build` output that `/` and `/week` show as static (○).
@@ -99,6 +99,7 @@ export function generateStaticParams() {
 | `trending.ts`  | `parseTrendingBody`: per-item validation, drop + log, "none valid → throw"                                                                                                | Pure          | `index.ts`, tests             |
 | `movie.ts`     | `parseMovieBody`: root id/title required; videos, credits, genres, watch/providers degrade to empty (logged when invalid, all items fail, or an appended block is absent) | Pure          | `index.ts`, tests             |
 | `providers.ts` | `parseUsProviders`: US only, five groups (D14)                                                                                                                            | Pure          | `movie.ts`, tests             |
+| `reviews.ts`   | `parseReviews`: 3 most recent, plain-text excerpts, avatars (D15)                                                                                                         | Pure          | `movie.ts`, tests             |
 | `validate.ts`  | `validItems`: keep valid items, flag "all invalid"                                                                                                                        | Pure          | parsers                       |
 | `mappers.ts`   | Shared field rules: dates, year, rating, list item → `MovieSummary`                                                                                                       | Pure          | parsers, tests                |
 | `trailer.ts`   | `pickTrailer` (rules below)                                                                                                                                               | Pure          | `movie.ts`, tests             |

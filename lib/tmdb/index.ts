@@ -56,7 +56,7 @@ export const getMovie = cache(
     const result = await tmdbFetch({
       ...ctx,
       params: {
-        append_to_response: "videos,credits,watch/providers",
+        append_to_response: "videos,credits,watch/providers,reviews",
         language: "en-US",
         include_video_language: "en",
       },

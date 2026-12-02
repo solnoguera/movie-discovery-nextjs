@@ -53,6 +53,7 @@ export const MovieDetailRootSchema = z.object({
   videos: z.unknown().optional(),
   credits: z.unknown().optional(),
   "watch/providers": z.unknown().optional(),
+  reviews: z.unknown().optional(),
 });
 
 /** Sub-blocks: each parsed separately; an invalid envelope becomes empty,
@@ -110,6 +111,27 @@ export const ProviderSchema = z.object({
   provider_name: z.string().trim().min(1),
   logo_path: z.string().nullish().catch(null),
   display_priority: z.number().catch(Number.MAX_SAFE_INTEGER),
+});
+
+export const ReviewsEnvelopeSchema = z.object({
+  results: z.array(z.unknown()),
+  total_results: z.number().int().nonnegative().catch(0),
+});
+
+export const ReviewSchema = z.object({
+  id: z.string().min(1),
+  author: z.string().trim().min(1),
+  author_details: z
+    .object({
+      name: z.string().nullish().catch(null),
+      username: z.string().nullish().catch(null),
+      avatar_path: z.string().nullish().catch(null),
+      rating: z.number().nullish().catch(null),
+    })
+    .catch({ name: null, username: null, avatar_path: null, rating: null }),
+  content: z.string(),
+  created_at: z.string(),
+  url: z.string().nullish().catch(null),
 });
 
 export type RawVideo = z.infer<typeof VideoSchema>;

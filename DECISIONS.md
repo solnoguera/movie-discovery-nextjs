@@ -208,3 +208,21 @@ _(translated)_
 - "Not available to stream in the US." only when all five groups are empty (verified with _The Man with the Bag_).
 
 **Implementation notes** _(AI, within this spec)_: the mapper is pure (`lib/tmdb/providers.ts`) and tested; a non-https `link` is dropped so it can never become a `javascript:` href; duplicate provider names within a group are deduped. A changed contract (non-array group, all items invalid, missing appended block) is logged as `tmdb_subblock_dropped` instead of silently becoming "not available" (reviewer finding).
+
+---
+
+## D15. Reviews (block 6b)
+
+**Origin:** Candidate.
+
+_(translated)_
+
+- Content as plain text, no markdown library: basic syntax (`**`, `_`, `[x](url)`, multiple line breaks) is stripped and the rest is rendered as text. React escapes it, so there's no injection risk and no extra dependency.
+- Excerpt of ~300 characters, cut on a word boundary, with "…". "Read more" goes to the review's URL on TMDB, validated as https like the providers link.
+- The 3 most recent by `created_at` (TMDB returns them oldest first).
+- Avatar: an `avatar_path` like `"/https://secure.gravatar.com/…"` drops the leading slash and is used as an external URL; otherwise it goes through `TmdbImage`; no avatar → initials, as in the cast.
+- `author_details.rating` can be null: then it isn't shown, never "0".
+- Dates in en-US ("Oct 15, 2024").
+- Empty: "No reviews yet." More than 3: "See all {total} reviews on TMDB".
+
+**Implementation notes** _(AI, within this spec)_: `stripMarkdown`, `truncateAtWord`, `formatDate` and `safeHttpsUrl` live in a pure `lib/text.ts` (the providers link now uses the same `safeHttpsUrl`); dates are formatted in UTC so server rendering is deterministic; a missing `reviews` block logs `tmdb_subblock_dropped` (reason `absent`) like the other appended blocks. The image loader now accepts a rendition up to 10% narrower than requested, so a 40px avatar (next/image asks for 48) gets `w45` (5 KB) instead of `w185` (56 KB).

@@ -26,13 +26,18 @@ const ALLOW_ORIGINAL: Record<ImageKind, boolean> = {
   logo: false,
 };
 
+// Accept a rendition up to 10% narrower than requested: next/image snaps to
+// its own widths (48, 96, …), so a 40px avatar asks for 48 and would skip
+// w45 (5 KB) for w185 (56 KB). 10% is visually indistinguishable.
+const TOLERANCE = 0.9;
+
 /** Domain URL for a TMDB path: the original rendition, or null. */
 export function tmdbImageUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   return `${IMAGE_BASE}/original${path.startsWith("/") ? path : `/${path}`}`;
 }
 
-/** Smallest TMDB rendition at least `width` wide. Above the largest: `original`,
+/** Smallest TMDB rendition at least 90% of `width`. Above the largest: `original`,
  *  or the largest rendition for kinds that don't allow it. */
 export function tmdbSizedUrl(
   src: string,
@@ -43,7 +48,7 @@ export function tmdbSizedUrl(
     return src;
   const sizes = SIZES[kind];
   const size =
-    sizes.find((w) => w >= width) ??
+    sizes.find((w) => w >= width * TOLERANCE) ??
     (ALLOW_ORIGINAL[kind] ? null : sizes.at(-1));
   return size ? src.replace(ORIGINAL_SEGMENT, `/w${size}/`) : src;
 }
