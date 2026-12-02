@@ -5,6 +5,9 @@ import { RatingValue } from "./RatingValue";
 import { TmdbImage } from "./TmdbImage";
 import { TrailerPlayer } from "./TrailerPlayer";
 
+const DETAIL_POSTER_SIZES =
+  "(min-width: 1024px) 256px, (min-width: 640px) 224px, 160px";
+
 /** D13: backdrop if there is one; else the poster blurred and enlarged; else a
  *  short plain block so the title doesn't sit under 56vh of black. */
 function HeroBackground({ movie }: { movie: MovieDetail }) {
@@ -14,7 +17,7 @@ function HeroBackground({ movie }: { movie: MovieDetail }) {
       className={`relative isolate overflow-hidden ${
         hasImage
           ? "h-[42vh] min-h-[300px] sm:h-[56vh] lg:max-h-[620px]"
-          : "h-56 bg-surface sm:h-64"
+          : "h-[248px] bg-surface sm:h-[280px]"
       }`}
     >
       {movie.backdropUrl ? (
@@ -27,12 +30,13 @@ function HeroBackground({ movie }: { movie: MovieDetail }) {
           className="object-cover object-top"
         />
       ) : movie.posterUrl ? (
-        // Heavily blurred, so a small rendition is enough.
+        // Same `sizes` as the foreground poster: the browser picks the same
+        // candidate and reuses the (preloaded) file, so the blur costs no bytes.
         <TmdbImage
           src={movie.posterUrl}
           kind="poster"
           alt=""
-          sizes="300px"
+          sizes={DETAIL_POSTER_SIZES}
           className="scale-125 object-cover opacity-60 blur-3xl"
         />
       ) : null}
@@ -75,7 +79,7 @@ export function MovieDetailView({ movie }: { movie: MovieDetail }) {
               src={movie.posterUrl}
               kind="poster"
               alt={`${movie.title} poster`}
-              sizes="(min-width: 1024px) 256px, (min-width: 640px) 224px, 160px"
+              sizes={DETAIL_POSTER_SIZES}
               preload
               className="object-cover"
             />
