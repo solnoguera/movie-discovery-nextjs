@@ -18,7 +18,7 @@ A movie discovery site on the TMDB API: what's trending today and this week, wit
 
 ## Quick start
 
-Requires **Node 22** (`.nvmrc`; `engines` ≥ 22.12).
+**Prerequisites:** Node 22 (`.nvmrc`; `engines` ≥ 22.12) and a free [TMDB account](https://www.themoviedb.org/signup) for an API Read Access Token. The repository is private for now: cloning needs access.
 
 ```bash
 git clone https://github.com/solnoguera/movie-discovery.git
@@ -27,13 +27,14 @@ cp .env.example .env.local   # paste your TMDB "API Read Access Token" (themovie
 npm install
 npm run dev                  # http://localhost:3000
 npm test                     # unit tests (Vitest)
+npm run build && npm start   # production build, locally
 ```
 
-Without `TMDB_READ_TOKEN`, `npm run build` fails on purpose with `Missing TMDB_READ_TOKEN — copy .env.example to .env.local`.
+With `TMDB_READ_TOKEN` missing or empty, `npm run build` fails on purpose with `Missing TMDB_READ_TOKEN — copy .env.example to .env.local`.
 
 **Next.js 16.5** with Cache Components **off**: the caching design relies on route-segment `export const revalidate`, which Next 16 removes when Cache Components is on.
 
-Other scripts: `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run build`.
+Other scripts: `npm run lint`, `npm run typecheck`, `npm run format:check`. `npm install` may print a peer-dependency warning from `eslint-config-next` about ESLint 10; it's harmless (lint passes).
 
 ## Key decisions
 
