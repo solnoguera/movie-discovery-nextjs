@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Instrument_Serif } from "next/font/google";
 import Link from "next/link";
+import { TrendingTabs } from "@/components/TrendingTabs";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             >
               Movie Discovery
             </Link>
+            <TrendingTabs />
           </div>
         </header>
         <div className="flex-1">{children}</div>
