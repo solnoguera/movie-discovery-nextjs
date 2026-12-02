@@ -176,3 +176,15 @@ _(translated)_
 - Instrument Serif picked over Fraunces (first named; single 400 weight suits a display face). Swappable in one line.
 - A short top gradient on each poster keeps the rank and rating legible on light posters.
 - The Today / This week toggle lands with `/week` in block 5.
+
+---
+
+## D13. Design iteration (block 3)
+
+**Origin:** Candidate (after reviewing the detail page with sparse TMDB data, e.g. `/movie/1466042`).
+
+_(translated)_
+
+- **Empty backdrop:** if there's no backdrop but there is a poster, use the poster blurred and enlarged as the hero background. If there's neither, shrink the block so the title doesn't sit under 56vh of black.
+- **Cast without a photo:** a placeholder with the actor's initials on a `bg-surface` circle, instead of an empty slot.
+- **Back button on the detail:** "← Back" top left. A `<Link href="/">` (works without JS); on the client, if the visitor arrived by navigating within the site, the click does `router.back()` to keep Today/This week and the scroll; from a direct link it goes to `/`. The detail must not read `searchParams`, so it stays static.

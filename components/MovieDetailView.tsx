@@ -4,6 +4,43 @@ import { RatingValue } from "./RatingValue";
 import { TmdbImage } from "./TmdbImage";
 import { TrailerPlayer } from "./TrailerPlayer";
 
+/** D13: backdrop if there is one; else the poster blurred and enlarged; else a
+ *  short plain block so the title doesn't sit under 56vh of black. */
+function HeroBackground({ movie }: { movie: MovieDetail }) {
+  const hasImage = Boolean(movie.backdropUrl || movie.posterUrl);
+  return (
+    <div
+      className={`relative isolate overflow-hidden ${
+        hasImage
+          ? "h-[42vh] min-h-[300px] sm:h-[56vh] lg:max-h-[620px]"
+          : "h-56 bg-surface sm:h-64"
+      }`}
+    >
+      {movie.backdropUrl ? (
+        <TmdbImage
+          src={movie.backdropUrl}
+          kind="backdrop"
+          alt=""
+          sizes="100vw"
+          preload
+          className="object-cover object-top"
+        />
+      ) : movie.posterUrl ? (
+        // Heavily blurred, so a small rendition is enough.
+        <TmdbImage
+          src={movie.posterUrl}
+          kind="poster"
+          alt=""
+          sizes="300px"
+          className="scale-125 object-cover opacity-60 blur-3xl"
+        />
+      ) : null}
+      <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/40 to-bg/10" />
+      <div className="absolute inset-0 bg-gradient-to-r from-bg/70 via-transparent to-transparent" />
+    </div>
+  );
+}
+
 function formatRuntime(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
@@ -21,22 +58,11 @@ export function MovieDetailView({ movie }: { movie: MovieDetail }) {
 
   return (
     <main>
-      <div className="relative isolate h-[42vh] min-h-[300px] overflow-hidden sm:h-[56vh] lg:max-h-[620px]">
-        <TmdbImage
-          src={movie.backdropUrl}
-          kind="backdrop"
-          alt=""
-          sizes="100vw"
-          preload
-          className="object-cover object-top"
-        />
-        <div className="from-bg via-bg/40 to-bg/10 absolute inset-0 bg-gradient-to-t" />
-        <div className="from-bg/70 absolute inset-0 bg-gradient-to-r via-transparent to-transparent" />
-      </div>
+      <HeroBackground movie={movie} />
 
       <div className="relative mx-auto max-w-[1400px] px-5 sm:px-8">
         <div className="-mt-32 flex flex-col gap-8 sm:-mt-40 md:flex-row md:items-end md:gap-10">
-          <div className="bg-surface relative aspect-[2/3] w-40 shrink-0 overflow-hidden rounded-lg shadow-2xl ring-1 shadow-black/60 ring-white/10 sm:w-56 lg:w-64">
+          <div className="relative aspect-[2/3] w-40 shrink-0 overflow-hidden rounded-lg bg-surface shadow-2xl ring-1 shadow-black/60 ring-white/10 sm:w-56 lg:w-64">
             <TmdbImage
               src={movie.posterUrl}
               kind="poster"
@@ -79,7 +105,8 @@ export function MovieDetailView({ movie }: { movie: MovieDetail }) {
                     className="text-base font-medium text-zinc-50"
                   />
                   <span className="text-zinc-400">
-                    {movie.rating.count.toLocaleString("en-US")} votes
+                    {movie.rating.count.toLocaleString("en-US")}{" "}
+                    {movie.rating.count === 1 ? "vote" : "votes"}
                   </span>
                 </span>
               ) : (
@@ -129,7 +156,7 @@ export function MovieDetailView({ movie }: { movie: MovieDetail }) {
           <section aria-labelledby="cast-heading" className="mt-16">
             <h2
               id="cast-heading"
-              className="font-display mb-6 text-3xl text-zinc-50"
+              className="mb-6 font-display text-3xl text-zinc-50"
             >
               Top cast
             </h2>

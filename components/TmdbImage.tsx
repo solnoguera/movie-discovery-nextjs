@@ -5,7 +5,7 @@
 // spending Vercel image-optimization quota. Client component because function
 // props (loader, onError) can't be passed from a Server Component.
 import Image, { type ImageLoader } from "next/image";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { tmdbSizedUrl, type ImageKind } from "@/lib/tmdb/images";
 
 const loaders: Record<ImageKind, ImageLoader> = {
@@ -21,6 +21,8 @@ type TmdbImageProps = {
   sizes: string;
   className?: string;
   preload?: boolean;
+  /** Replaces the default placeholder (null src or broken URL). */
+  fallback?: ReactNode;
 };
 
 /** Fills its (positioned) parent. A null src or a broken URL renders the same
@@ -32,11 +34,12 @@ export function TmdbImage({
   sizes,
   className,
   preload,
+  fallback,
 }: TmdbImageProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   if (!src || failedSrc === src) {
-    return <ImagePlaceholder kind={kind} label={alt} />;
+    return fallback ?? <ImagePlaceholder kind={kind} label={alt} />;
   }
 
   return (
@@ -56,7 +59,7 @@ export function TmdbImage({
 /** Decorative (`alt=""`) images get a hidden placeholder, as the image would be. */
 function ImagePlaceholder({ kind, label }: { kind: ImageKind; label: string }) {
   if (kind === "backdrop") {
-    return <div aria-hidden className="bg-surface absolute inset-0" />;
+    return <div aria-hidden className="absolute inset-0 bg-surface" />;
   }
   const a11y = label
     ? { role: "img", "aria-label": label }
@@ -64,7 +67,7 @@ function ImagePlaceholder({ kind, label }: { kind: ImageKind; label: string }) {
   return (
     <div
       {...a11y}
-      className="bg-surface absolute inset-0 flex items-center justify-center text-zinc-600"
+      className="absolute inset-0 flex items-center justify-center bg-surface text-zinc-600"
     >
       <svg
         viewBox="0 0 24 24"
