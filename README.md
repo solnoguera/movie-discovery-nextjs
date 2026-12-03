@@ -53,7 +53,6 @@ Not applicable on Vercel with no API or database of our own: Dockerfile, version
 - The build depends on TMDB; a movie nobody has visited yet can't be shown while TMDB is down.
 - Every distinct `/movie/…` path creates a small cached 404.
 - A failed request for the latest reviews can show older ones for up to 6 h.
-- The first visit to an uncached movie waits for TMDB with no skeleton.
 - Where to watch is US only.
 
 ## Next steps
